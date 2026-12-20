@@ -15,7 +15,7 @@ export async function GET(request: Request) {
     if (movements) {
       const moves = await prisma.stockMovement.findMany({
         where: productId ? { productId } : {},
-        include: { product: true, user: true },
+        include: { product: true, user: { select: { id: true, name: true } } },
         orderBy: { movementDate: 'desc' }
       });
       return NextResponse.json(moves);

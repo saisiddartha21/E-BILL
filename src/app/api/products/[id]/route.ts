@@ -57,7 +57,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
 
     if (validated.barcode) {
       const existingBarcode = await prisma.product.findFirst({
-        where: { barcode: validated.barcode, id: { not: params.id } },
+        where: { barcode: validated.barcode?.trim() ? validated.barcode.trim() : null, id: { not: params.id } },
       });
       if (existingBarcode) return NextResponse.json({ error: "Barcode already exists" }, { status: 400 });
     }

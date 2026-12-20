@@ -16,7 +16,7 @@ const productSchema = z.object({
   purchasePrice: z.number().min(0),
   sellingPrice: z.number().min(0),
   mrp: z.number().min(0),
-  gstRate: z.number().min(0),
+  gstRate: z.number().min(0).max(28),
   minStockLevel: z.number().min(0),
   openingStock: z.number().min(0).default(0),
   supplierId: z.string().optional().nullable(),
@@ -52,21 +52,16 @@ export async function GET(req: NextRequest) {
     if (sort === "createdAt") orderBy = { createdAt: "desc" };
     else if (sort === "currentStock") orderBy = { currentStock: "asc" };
 
-    const [products, total] = await Promise.all([
-      prisma.product.findMany({
-        where,
-        include: { category: true },
-        skip,
-        take: limit,
-        orderBy,
-      }),
-      prisma.product.count({ where }),
-    ]);
-
-    // Handle precise low stock filter in JS
-    let filteredProducts = products;
+    let filteredProducts: any[]; let total: number;
     if (lowStock) {
-      filteredProducts = products.filter((p) => p.currentStock <= p.minStockLevel);
+      const all = await prisma.product.findMany({ where, include: { category: true }, orderBy });
+      const low = all.filter((p) => p.currentStock <= p.minStockLevel);
+      total = low.length; filteredProducts = low.slice(skip, skip + limit);
+    } else {
+      [filteredProducts, total] = await Promise.all([
+        prisma.product.findMany({ where, include: { category: true }, skip, take: limit, orderBy }),
+        prisma.product.count({ where }),
+      ]);
     }
 
     return NextResponse.json({

@@ -33,11 +33,11 @@ export async function POST(request: Request) {
     const { purchaseId, items, reason, notes } = data;
 
     const result = await prisma.$transaction(async (tx) => {
-      const purchase = await tx.purchase.findUnique({ where: { id: purchaseId }, include: { items: true } });
+      const purchase = await tx.purchase.findUnique({ where: { id: purchaseId }, include: { items: { include: { product: { select: { name: true } } } } } });
       if (!purchase) throw new Error("Purchase not found");
 
       // Generate PR Number
-      const fy = "26-27";
+      const _d=new Date(); const fy = _d.getMonth()>=3 ? `${String(_d.getFullYear()).slice(2)}-${String(_d.getFullYear()+1).slice(2)}` : `${String(_d.getFullYear()-1).slice(2)}-${String(_d.getFullYear()).slice(2)}`;
       const lastReturn = await tx.purchaseReturn.findFirst({ orderBy: { createdAt: 'desc' } });
       let nextNum = 1;
       if (lastReturn) {
@@ -52,26 +52,24 @@ export async function POST(request: Request) {
       let sgstTotal = 0;
       let igstTotal = 0;
 
-      const returnItemsData = items.map((item: any) => {
-        subtotal += item.quantity * item.rate;
-        taxableAmount += item.taxableAmount;
-        cgstTotal += item.cgstAmount || 0;
-        sgstTotal += item.sgstAmount || 0;
-        igstTotal += item.igstAmount || 0;
-
-        return {
-          productId: item.productId,
-          productName: item.productName || "Product",
-          quantity: item.quantity,
-          rate: item.rate,
-          taxableAmount: item.taxableAmount,
-          gstRate: item.gstRate,
-          cgstAmount: item.cgstAmount || 0,
-          sgstAmount: item.sgstAmount || 0,
-          igstAmount: item.igstAmount || 0,
-          totalAmount: item.totalAmount
-        };
+      if (!Array.isArray(items) || !items.length) throw new Error("At least one return item is required");
+      const prior = await tx.purchaseReturnItem.groupBy({ by: ['productId'], where: { purchaseReturn: { purchaseId } }, _sum: { quantity: true } });
+      const priorMap = new Map(prior.map((x:any)=>[x.productId, x._sum.quantity||0]));
+      const returnItemsData = items.filter((i:any)=>Number(i.quantity)>0).map((item: any) => {
+        const orig = purchase.items.find((x:any)=>x.productId===item.productId);
+        if (!orig) throw new Error("Return item does not belong to this purchase");
+        const qty = Number(item.quantity);
+        const allowed = orig.quantity - (priorMap.get(orig.productId)||0);
+        if (qty > allowed + 0.001) throw new Error(`Return quantity exceeds purchased quantity for ${(orig as any).product?.name || 'Product'}`);
+        const ratio = qty / Number(orig.quantity);
+        const taxable = +(orig.taxableAmount * ratio).toFixed(2);
+        const cgst = +(orig.cgstAmount * ratio).toFixed(2);
+        const sgst = +(orig.sgstAmount * ratio).toFixed(2);
+        const igst = +(orig.igstAmount * ratio).toFixed(2);
+        subtotal += qty * orig.rate; taxableAmount += taxable; cgstTotal += cgst; sgstTotal += sgst; igstTotal += igst;
+        return { productId: orig.productId, productName: (orig as any).product?.name || 'Product', quantity: qty, rate: orig.rate, taxableAmount: taxable, gstRate: orig.gstRate, cgstAmount: cgst, sgstAmount: sgst, igstAmount: igst, totalAmount: +(taxable+cgst+sgst+igst).toFixed(2) };
       });
+      if (!returnItemsData.length) throw new Error("Enter return quantity");
 
       const totalTax = cgstTotal + sgstTotal + igstTotal;
       const grandTotal = Math.round(taxableAmount + totalTax);
@@ -94,7 +92,7 @@ export async function POST(request: Request) {
             create: returnItemsData
           }
         },
-        include: { items: true }
+        include: { items: { include: { product: { select: { name: true } } } } }
       });
 
       // Update Stock & Supplier Balance
@@ -121,6 +119,8 @@ export async function POST(request: Request) {
         }
       }
 
+      const newPending = Math.max(0, purchase.pendingAmount - grandTotal);
+      await tx.purchase.update({ where: { id: purchaseId }, data: { pendingAmount: newPending, paymentStatus: newPending<=0?'PAID':(purchase.paidAmount>0?'PARTIAL':'PENDING') } });
       await tx.supplier.update({
         where: { id: purchase.supplierId },
         data: { currentBalance: { decrement: grandTotal } }

@@ -10,7 +10,7 @@ function jsonToCsv(data: any[]): string {
   for (const row of data) {
     const values = headers.map(header => {
       const val = row[header] !== undefined && row[header] !== null ? row[header] : '';
-      const escaped = ('' + val).replace(/"/g, '""');
+      let s=''+val; if(/^[=+\-@]/.test(s)) s="'"+s; const escaped=s.replace(/"/g,'""');
       return `"${escaped}"`;
     });
     csvRows.push(values.join(','));

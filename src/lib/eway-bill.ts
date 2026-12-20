@@ -5,10 +5,10 @@ export function prepareEWayBillData(invoice: any, companySettings: any, transpor
     const totAmt = qty * rate;
 
     return {
-      productName: item.product.name,
-      hsnCode: item.product.hsnCode,
+      productName: item.product?.name || item.productName || "Item",
+      hsnCode: item.product?.hsnCode || item.hsnCode || "",
       quantity: qty,
-      qtyUnit: item.product.unit || 'NOS',
+      qtyUnit: item.product?.unit || item.unit || 'NOS',
       taxableAmount: totAmt,
       cgstRate: Number(item.cgstRate || 0),
       sgstRate: Number(item.sgstRate || 0),

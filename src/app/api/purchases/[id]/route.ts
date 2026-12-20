@@ -12,7 +12,7 @@ export async function GET(request: Request, { params }: { params: { id: string }
             product: true
           }
         },
-        createdBy: true
+        createdBy: { select: { id: true, name: true, username: true } }
       }
     });
 

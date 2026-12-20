@@ -21,7 +21,8 @@ export async function POST(request: Request) {
       if (type === 'ADD') {
         newStock += qtyNum;
       } else if (type === 'REDUCE') {
-        // Assume enableNegativeStock check would go here if strict
+        const settings = await tx.companySettings.findUnique({ where: { id: 'default' } });
+        if (!settings?.enableNegativeStock && product.currentStock < qtyNum) throw new Error('Stock cannot go below zero');
         newStock -= qtyNum;
       } else {
         throw new Error("Invalid adjustment type");

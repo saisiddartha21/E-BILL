@@ -41,7 +41,7 @@ export default function ChartReport({ title, description, tabs }: { title: strin
   useEffect(() => { load(); }, [load]);
 
   const exportCsv = () => {
-    const escape = (v: any) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const escape = (v: any) => { let s=String(v ?? ''); if(/^[=+\-@]/.test(s)) s="'"+s; return `"${s.replace(/"/g, '""')}"`; };
     const csv = [[active.nameKey, active.valueKey, 'count'].map(escape).join(','), ...rows.map((r) => [r[active.nameKey], r[active.valueKey], r.count ?? ''].map(escape).join(','))].join('\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a'); a.href = url; a.download = `${active.type}-report.csv`; a.click(); URL.revokeObjectURL(url);

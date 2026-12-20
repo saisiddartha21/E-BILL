@@ -20,7 +20,7 @@ export async function GET(request: Request) {
     if (startDate && endDate) {
       whereClause.purchaseDate = {
         gte: new Date(startDate),
-        lte: new Date(endDate)
+        lte: new Date(new Date(endDate).getTime()+86399999)
       };
     }
 
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
     const { supplierId, purchaseDate, supplierInvoice, items, paymentMode, paidAmount, notes } = data;
     const headerUserId = request.headers.get('x-user-id') || '';
     // Coerce numeric fields (PDF import / form may send strings).
-    const paid = Number(paidAmount) || 0;
+    const paid = Math.max(0, Number(paidAmount) || 0);
     if (Array.isArray(items)) for (const it of items) {
       it.quantity = Number(it.quantity) || 0;
       it.rate = Number(it.rate) || 0;
@@ -73,6 +73,10 @@ export async function POST(request: Request) {
           : '';
       }
       if (!resolvedSupplierId) throw new Error('Please select a supplier');
+      if (supplierInvoice && String(supplierInvoice).trim()) {
+        const dup = await tx.purchase.findFirst({ where: { supplierId: resolvedSupplierId, supplierInvoice: String(supplierInvoice).trim() } });
+        if (dup) throw new Error(`This supplier invoice already saved as ${dup.purchaseNumber} — duplicate purchase blocked`);
+      }
       // createdById is a required FK: a missing/stale header user id must
       // not roll back the purchase (and its products/stock).
       let createdById = headerUserId;
@@ -124,6 +128,8 @@ export async function POST(request: Request) {
           });
           Object.assign(product, updated);
           item.productId = product.id;
+          if (item.gstRate == null) item.gstRate = product.gstRate;
+          if (!item.unit) item.unit = product.unit;
           continue;
         }
         if (!item.productName?.trim()) throw new Error('Select a product for every item');
@@ -143,7 +149,7 @@ export async function POST(request: Request) {
       }
 
       // 1. Generate purchase number
-      const fy = "26-27";
+      const _d=new Date(); const fy = _d.getMonth()>=3 ? `${String(_d.getFullYear()).slice(2)}-${String(_d.getFullYear()+1).slice(2)}` : `${String(_d.getFullYear()-1).slice(2)}-${String(_d.getFullYear()).slice(2)}`;
       const lastPurchase = await tx.purchase.findFirst({ orderBy: { createdAt: 'desc' } });
       let nextNum = 1;
       if (lastPurchase) {
@@ -167,8 +173,8 @@ export async function POST(request: Request) {
       // Recompute money server-side from qty × rate + GST (rate is ex-GST),
       // so imported/manual edits always total like the supplier invoice.
       const purchaseItemsData = items.map((item: any) => {
-        const gstRate = item.gstRate ?? 18;
-        const discount = item.discount || 0;
+        const gstRate = Math.min(28, Math.max(0, item.gstRate ?? 18));
+        const discount = Math.min(item.quantity*item.rate, Math.max(0, item.discount || 0));
         const taxable = Math.round((item.quantity * item.rate - discount) * 100) / 100;
         const tax = Math.round(taxable * gstRate) / 100;
         const interState = (item.igstAmount || 0) > 0;
@@ -203,10 +209,11 @@ export async function POST(request: Request) {
       const grandTotal = Math.round(exactGrandTotal);
 
       let paymentStatus = "PENDING";
-      const pendingAmount = grandTotal - paid;
+      const paidClamped = Math.min(paid, grandTotal);
+      const pendingAmount = grandTotal - paidClamped;
       if (pendingAmount <= 0) {
         paymentStatus = "PAID";
-      } else if (paid > 0) {
+      } else if (paidClamped > 0) {
         paymentStatus = "PARTIAL";
       }
 
@@ -227,7 +234,7 @@ export async function POST(request: Request) {
           roundOff,
           grandTotal,
           paymentStatus,
-          paidAmount: paid,
+          paidAmount: paidClamped,
           pendingAmount,
           paymentMode: paymentMode || 'CASH',
           notes: notes || "",

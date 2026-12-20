@@ -46,14 +46,14 @@ export default function NewPurchaseReturnPage() {
     const itemsToReturn = returnItems.filter(i => i.returnQty > 0).map(i => {
       const taxable = i.returnQty * i.rate;
       // using simple dummy GST calc, replace with precise logic based on gstRate
-      const gstAmt = (taxable * (i.gstRate || 18)) / 100;
+      const gstAmt = (taxable * (i.gstRate ?? 18)) / 100;
       return {
         productId: i.productId,
         productName: i.productName,
         quantity: i.returnQty,
         rate: i.rate,
         taxableAmount: taxable,
-        gstRate: i.gstRate || 18,
+        gstRate: i.gstRate ?? 18,
         cgstAmount: gstAmt / 2,
         sgstAmount: gstAmt / 2,
         igstAmount: 0,

@@ -12,7 +12,7 @@ const itemSchema = z.object({
   mrp: z.number().nonnegative().optional(),
   discountPercent: z.number().min(0).max(100).default(0),
   discountAmount: z.number().nonnegative().default(0),
-  gstRate: z.number().nonnegative().default(18)
+  gstRate: z.number().min(0).max(28).default(18)
 });
 
 const invoiceSchema = z.object({
@@ -29,7 +29,7 @@ const invoiceSchema = z.object({
   placeOfSupply: z.string().optional(),
   items: z.array(itemSchema).min(1, "At least one item is required"),
   invoiceDiscountType: z.enum(['PERCENTAGE', 'FIXED']).default('PERCENTAGE'),
-  invoiceDiscountValue: z.number().nonnegative().default(0),
+  invoiceDiscountValue: z.number().nonnegative().max(10000000).default(0),
   paymentMode: z.string().default('CASH'),
   paidAmount: z.number().nonnegative().default(0),
   notes: z.string().optional()
@@ -40,8 +40,8 @@ import { amountToWords } from '@/lib/amount-to-words';
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
-    const page = parseInt(searchParams.get('page') || '1');
-    const limit = parseInt(searchParams.get('limit') || '10');
+    const page = Math.max(1, parseInt(searchParams.get('page') || '1') || 1);
+    const limit = Math.min(200, Math.max(1, parseInt(searchParams.get('limit') || '10') || 10));
     const search = searchParams.get('search') || '';
     const status = searchParams.get('status') || '';
     const paymentStatus = searchParams.get('paymentStatus') || '';
@@ -66,7 +66,7 @@ export async function GET(request: Request) {
     if (fromDate && toDate) {
       whereClause.invoiceDate = {
         gte: new Date(fromDate),
-        lte: new Date(toDate),
+        lte: new Date(new Date(toDate).getTime() + 86399999),
       };
     }
 
@@ -159,18 +159,20 @@ export async function POST(request: Request) {
 
         const effectiveProductId = product?.id || null;
 
-        const discountAmount = item.discountAmount;
+        const gross = item.quantity * item.rate;
+        const discountAmount = Math.min(gross, Math.max(item.discountAmount || 0, gross * (item.discountPercent || 0) / 100));
+        const gstRate = product ? product.gstRate : item.gstRate;
         const taxableAmount = (item.quantity * item.rate) - discountAmount;
 
         let cgstRate = 0, sgstRate = 0, igstRate = 0;
         let cgstAmount = 0, sgstAmount = 0, igstAmount = 0;
 
         if (isInterState) {
-          igstRate = item.gstRate;
+          igstRate = gstRate;
           igstAmount = (taxableAmount * igstRate) / 100;
         } else {
-          cgstRate = item.gstRate / 2;
-          sgstRate = item.gstRate / 2;
+          cgstRate = gstRate / 2;
+          sgstRate = gstRate / 2;
           cgstAmount = (taxableAmount * cgstRate) / 100;
           sgstAmount = (taxableAmount * sgstRate) / 100;
         }
@@ -191,7 +193,7 @@ export async function POST(request: Request) {
           discountPercent: item.discountPercent || 0,
           discountAmount,
           taxableAmount,
-          gstRate: item.gstRate,
+          gstRate,
           cgstRate,
           cgstAmount,
           sgstRate,
@@ -226,18 +228,18 @@ export async function POST(request: Request) {
       let overallTaxable = subtotal - totalItemDiscount;
       let overallDiscountAmount = 0;
       if (data.invoiceDiscountType === 'PERCENTAGE') {
-        overallDiscountAmount = (overallTaxable * data.invoiceDiscountValue) / 100;
+        overallDiscountAmount = (overallTaxable * Math.min(100, data.invoiceDiscountValue)) / 100;
       } else {
-        overallDiscountAmount = data.invoiceDiscountValue;
+        overallDiscountAmount = Math.min(overallTaxable, data.invoiceDiscountValue);
       }
       overallTaxable -= overallDiscountAmount;
 
       let finalCgstTotal = 0, finalSgstTotal = 0, finalIgstTotal = 0;
       if (isInterState) {
-        invoiceItems.forEach(i => finalIgstTotal += (i.taxableAmount - (i.taxableAmount / (subtotal - totalItemDiscount) * overallDiscountAmount)) * i.igstRate / 100);
+        invoiceItems.forEach(i => finalIgstTotal += (i.taxableAmount - (i.taxableAmount / Math.max(1, subtotal - totalItemDiscount) * overallDiscountAmount)) * i.igstRate / 100);
       } else {
         invoiceItems.forEach(i => {
-          const itemNetTaxable = i.taxableAmount - (i.taxableAmount / (subtotal - totalItemDiscount) * overallDiscountAmount);
+          const itemNetTaxable = i.taxableAmount - (i.taxableAmount / Math.max(1, subtotal - totalItemDiscount) * overallDiscountAmount);
           finalCgstTotal += itemNetTaxable * i.cgstRate / 100;
           finalSgstTotal += itemNetTaxable * i.sgstRate / 100;
         });
@@ -248,16 +250,14 @@ export async function POST(request: Request) {
       const grandTotal = Math.round(totalBeforeRound);
       const roundOff = grandTotal - totalBeforeRound;
 
-      let paymentStatus = 'PENDING';
-      if (data.paymentMode !== 'CREDIT') {
-        if (data.paidAmount >= grandTotal) paymentStatus = 'PAID';
-        else if (data.paidAmount > 0) paymentStatus = 'PARTIAL';
-      }
-      const balanceAmount = grandTotal - data.paidAmount;
+      const paidAmount = Math.min(Math.max(0, data.paidAmount), grandTotal);
+      let paymentStatus = paidAmount >= grandTotal ? 'PAID' : paidAmount > 0 ? 'PARTIAL' : 'PENDING';
+      const balanceAmount = grandTotal - paidAmount;
 
       const invoice = await tx.salesInvoice.create({
         data: {
           invoiceNumber,
+          invoiceDate: isNaN(now.getTime()) ? new Date() : now,
           customerId: data.customerId,
           customerName: data.customerName,
           customerMobile: data.customerMobile || '',
@@ -283,7 +283,7 @@ export async function POST(request: Request) {
           amountInWords: amountToWords(grandTotal),
           paymentMode: data.paymentMode,
           paymentStatus,
-          paidAmount: data.paidAmount,
+          paidAmount,
           balanceAmount,
           notes: data.notes || '',
           createdById: user.id,
@@ -301,10 +301,10 @@ export async function POST(request: Request) {
         });
       }
 
-      if (data.paidAmount > 0) {
+      if (paidAmount > 0) {
         await tx.payment.create({
           data: {
-            amount: data.paidAmount,
+            amount: paidAmount,
             paymentMode: data.paymentMode,
             paymentType: 'RECEIVED',
             referenceNo: invoiceNumber,

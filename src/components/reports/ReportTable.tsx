@@ -27,7 +27,7 @@ function display(value: any, format?: ReportColumn['format']) {
 }
 
 function csvCell(value: any) {
-  const text = value === null || value === undefined ? '' : String(value);
+  let text = value === null || value === undefined ? '' : String(value); if(/^[=+\-@]/.test(text)) text="'"+text;
   return `"${text.replace(/"/g, '""')}"`;
 }
 

@@ -12,7 +12,8 @@ export async function GET(request: Request) {
     const entity = searchParams.get('entity');
 
     if (type === 'database') {
-      const dbPath = path.join(process.cwd(), 'prisma', 'dev.db');
+      const tmpDb = '/tmp/dev.db';
+      const dbPath = fs.existsSync(tmpDb) ? tmpDb : path.join(process.cwd(), 'prisma', 'dev.db');
       if (fs.existsSync(dbPath)) {
         const fileBuffer = fs.readFileSync(dbPath);
         return new NextResponse(fileBuffer, {
@@ -38,8 +39,9 @@ export async function GET(request: Request) {
       // Convert to CSV simply
       if (data.length === 0) return new NextResponse("No data", { headers: { 'Content-Type': 'text/csv' } });
       
-      const headers = Object.keys(data[0]).join(',');
-      const rows = data.map(obj => Object.values(obj).map(v => typeof v === 'object' ? JSON.stringify(v) : v).join(',')).join('\n');
+      const esc = (v:any)=>{ let s = v==null?'':typeof v==='object'?JSON.stringify(v):String(v); if(/^[=+\-@]/.test(s)) s="'"+s; return '"'+s.replace(/"/g,'""')+'"'; };
+      const headers = Object.keys(data[0]).map(esc).join(',');
+      const rows = data.map(obj => Object.values(obj).map(esc).join(',')).join('\n');
       const csv = `${headers}\n${rows}`;
 
       return new NextResponse(csv, {

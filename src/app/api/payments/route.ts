@@ -7,8 +7,8 @@ export async function GET(request: Request) {
     const paymentType = searchParams.get('paymentType');
     const customerId = searchParams.get('customerId');
     const supplierId = searchParams.get('supplierId');
-    const page = parseInt(searchParams.get('page') || '1');
-    const limit = parseInt(searchParams.get('limit') || '10');
+    const page = Math.max(1, parseInt(searchParams.get('page') || '1') || 1);
+    const limit = Math.min(200, Math.max(1, parseInt(searchParams.get('limit') || '10') || 10));
 
     const skip = (page - 1) * limit;
 
@@ -43,7 +43,7 @@ export async function GET(request: Request) {
     });
   } catch (error) {
     console.error('Failed to fetch payments:', error);
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    return NextResponse.json({ error: (error as any)?.message || 'Internal Server Error' }, { status: 400 });
   }
 }
 
@@ -52,9 +52,12 @@ export async function POST(request: Request) {
     const data = await request.json();
     const { amount, paymentMode, paymentType, referenceNo, paymentDate, notes, customerId, supplierId, invoiceId } = data;
 
-    if (!amount || amount <= 0) {
+    const amt = Number(amount);
+    if (!isFinite(amt) || amt <= 0) {
       return NextResponse.json({ error: 'Valid amount is required' }, { status: 400 });
     }
+    if (!['RECEIVED','MADE'].includes(paymentType)) return NextResponse.json({ error: 'Invalid payment type' }, { status: 400 });
+    if (!['CASH','UPI','CARD','BANK_TRANSFER','CHEQUE','CREDIT','OTHER'].includes(String(paymentMode).toUpperCase())) return NextResponse.json({ error: 'Invalid payment mode' }, { status: 400 });
     if (!paymentMode || !paymentType) {
       return NextResponse.json({ error: 'Payment mode and type are required' }, { status: 400 });
     }
@@ -66,9 +69,16 @@ export async function POST(request: Request) {
     }
 
     const result = await prisma.$transaction(async (tx) => {
+      if (invoiceId) {
+        const inv = await tx.salesInvoice.findUnique({ where: { id: invoiceId } });
+        if (!inv) throw new Error('Invoice not found');
+        if (inv.status !== 'ACTIVE') throw new Error('Cannot pay a cancelled invoice');
+        if (customerId && inv.customerId && inv.customerId !== customerId) throw new Error('Invoice does not belong to this customer');
+        if (amt > inv.balanceAmount + 0.01) throw new Error('Amount exceeds invoice balance');
+      }
       const payment = await tx.payment.create({
         data: {
-          amount: parseFloat(amount),
+          amount: amt,
           paymentMode,
           paymentType,
           referenceNo,
@@ -83,13 +93,13 @@ export async function POST(request: Request) {
       if (paymentType === 'RECEIVED' && customerId) {
         await tx.customer.update({
           where: { id: customerId },
-          data: { currentBalance: { decrement: parseFloat(amount) } }
+          data: { currentBalance: { decrement: amt } }
         });
 
         if (invoiceId) {
           const invoice = await tx.salesInvoice.findUnique({ where: { id: invoiceId } });
           if (invoice) {
-            const newPaidAmount = invoice.paidAmount + parseFloat(amount);
+            const newPaidAmount = invoice.paidAmount + amt;
             const newBalance = invoice.grandTotal - newPaidAmount;
             const newStatus = newBalance <= 0 ? 'PAID' : (newPaidAmount > 0 ? 'PARTIAL' : 'PENDING');
 
@@ -106,7 +116,7 @@ export async function POST(request: Request) {
       } else if (paymentType === 'MADE' && supplierId) {
         await tx.supplier.update({
           where: { id: supplierId },
-          data: { currentBalance: { decrement: parseFloat(amount) } }
+          data: { currentBalance: { decrement: amt } }
         });
       }
 

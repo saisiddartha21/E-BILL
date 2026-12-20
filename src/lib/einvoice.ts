@@ -11,11 +11,11 @@ export function prepareEInvoicePayload(invoice: any, companySettings: any) {
 
     return {
       SlNo: (index + 1).toString(),
-      PrdDesc: item.product.name,
+      PrdDesc: item.product?.name || item.productName || "Item",
       IsServc: 'N',
-      HsnCd: item.product.hsnCode,
+      HsnCd: item.product?.hsnCode || item.hsnCode || "",
       Qty: qty,
-      Unit: item.product.unit || 'NOS',
+      Unit: item.product?.unit || item.unit || 'NOS',
       UnitPrice: rate,
       TotAmt: totAmt,
       Discount: 0,

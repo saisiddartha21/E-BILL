@@ -38,7 +38,7 @@ export async function POST(request: Request) {
       if (invoice.status !== "ACTIVE") throw new Error("Cannot return items for a cancelled invoice");
 
       // Generate SR Number
-      const fy = "26-27";
+      const _d=new Date(); const fy = _d.getMonth()>=3 ? `${String(_d.getFullYear()).slice(2)}-${String(_d.getFullYear()+1).slice(2)}` : `${String(_d.getFullYear()-1).slice(2)}-${String(_d.getFullYear()).slice(2)}`;
       const lastReturn = await tx.salesReturn.findFirst({ orderBy: { createdAt: 'desc' } });
       let nextNum = 1;
       if (lastReturn) {
@@ -53,26 +53,24 @@ export async function POST(request: Request) {
       let sgstTotal = 0;
       let igstTotal = 0;
 
-      const returnItemsData = items.map((item: any) => {
-        subtotal += item.quantity * item.rate;
-        taxableAmount += item.taxableAmount;
-        cgstTotal += item.cgstAmount || 0;
-        sgstTotal += item.sgstAmount || 0;
-        igstTotal += item.igstAmount || 0;
-
-        return {
-          productId: item.productId,
-          productName: item.productName,
-          quantity: item.quantity,
-          rate: item.rate,
-          taxableAmount: item.taxableAmount,
-          gstRate: item.gstRate,
-          cgstAmount: item.cgstAmount || 0,
-          sgstAmount: item.sgstAmount || 0,
-          igstAmount: item.igstAmount || 0,
-          totalAmount: item.totalAmount
-        };
+      if (!Array.isArray(items) || !items.length) throw new Error("At least one return item is required");
+      const prior = await tx.salesReturnItem.groupBy({ by: ['productId'], where: { salesReturn: { invoiceId } }, _sum: { quantity: true } });
+      const priorMap = new Map(prior.map((x:any)=>[x.productId, x._sum.quantity||0]));
+      const returnItemsData = items.filter((i:any)=>Number(i.quantity)>0).map((item: any) => {
+        const orig = invoice.items.find((x:any)=>x.productId && x.productId===item.productId);
+        if (!orig) throw new Error("Return item does not belong to this invoice (manual items cannot be returned)");
+        const qty = Number(item.quantity);
+        const allowed = orig.quantity - (priorMap.get(orig.productId)||0);
+        if (qty > allowed + 0.001) throw new Error(`Return quantity exceeds sold quantity for ${orig.productName}`);
+        const ratio = qty / Number(orig.quantity);
+        const taxable = +(orig.taxableAmount * ratio).toFixed(2);
+        const cgst = +(orig.cgstAmount * ratio).toFixed(2);
+        const sgst = +(orig.sgstAmount * ratio).toFixed(2);
+        const igst = +(orig.igstAmount * ratio).toFixed(2);
+        subtotal += qty * orig.rate; taxableAmount += taxable; cgstTotal += cgst; sgstTotal += sgst; igstTotal += igst;
+        return { productId: orig.productId, productName: orig.productName, quantity: qty, rate: orig.rate, taxableAmount: taxable, gstRate: orig.gstRate, cgstAmount: cgst, sgstAmount: sgst, igstAmount: igst, totalAmount: +(taxable+cgst+sgst+igst).toFixed(2) };
       });
+      if (!returnItemsData.length) throw new Error("Enter return quantity");
 
       const totalTax = cgstTotal + sgstTotal + igstTotal;
       const grandTotal = Math.round(taxableAmount + totalTax);
@@ -122,6 +120,8 @@ export async function POST(request: Request) {
         }
       }
 
+      const newBal = Math.max(0, invoice.balanceAmount - grandTotal);
+      await tx.salesInvoice.update({ where: { id: invoiceId }, data: { balanceAmount: newBal, paymentStatus: newBal<=0 ? 'PAID' : (invoice.paidAmount>0?'PARTIAL':'PENDING') } });
       if (invoice.customerId) {
         await tx.customer.update({
           where: { id: invoice.customerId },
