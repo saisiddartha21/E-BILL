@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/db';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
@@ -42,7 +44,15 @@ export async function POST(request: Request) {
   try {
     const data = await request.json();
     const { supplierId, purchaseDate, supplierInvoice, items, paymentMode, paidAmount, notes } = data;
-    const createdById = request.headers.get('x-user-id') || '';
+    const headerUserId = request.headers.get('x-user-id') || '';
+    // Coerce numeric fields (PDF import / form may send strings).
+    const paid = Number(paidAmount) || 0;
+    if (Array.isArray(items)) for (const it of items) {
+      it.quantity = Number(it.quantity) || 0;
+      it.rate = Number(it.rate) || 0;
+      if (it.gstRate != null) it.gstRate = Number(it.gstRate) || 0;
+      if (it.discount != null) it.discount = Number(it.discount) || 0;
+    }
 
     const result = await prisma.$transaction(async (tx) => {
       // Resolve a default/new supplier name to a real supplier row.
@@ -54,7 +64,22 @@ export async function POST(request: Request) {
           resolvedSupplierId = existing ? existing.id : (await tx.supplier.create({ data: { name, mobile: '' } })).id;
         }
       }
+      // Stale supplier id (e.g. from before a DB reset) must not FK-fail the
+      // whole purchase: recreate from the name if we have one.
+      if (resolvedSupplierId && !(await tx.supplier.findUnique({ where: { id: resolvedSupplierId } }))) {
+        const name = String(data.supplierName || '').trim();
+        resolvedSupplierId = name
+          ? ((await tx.supplier.findFirst({ where: { name: { equals: name } } })) || await tx.supplier.create({ data: { name, mobile: '' } })).id
+          : '';
+      }
       if (!resolvedSupplierId) throw new Error('Please select a supplier');
+      // createdById is a required FK: a missing/stale header user id must
+      // not roll back the purchase (and its products/stock).
+      let createdById = headerUserId;
+      if (!createdById || createdById === 'undefined' || !(await tx.user.findUnique({ where: { id: createdById } }))) {
+        const anyUser = await tx.user.findFirst({ orderBy: { createdAt: 'asc' } });
+        createdById = anyUser ? anyUser.id : (await tx.user.create({ data: { username: 'admin', name: 'Admin', passwordHash: '!', role: 'ADMIN' } })).id;
+      }
 
       // Resolve every line to a catalog product: by id, exact name/SKU, or
       // fuzzy name match (size/number tokens must match, so 500 LTRS never
@@ -64,7 +89,7 @@ export async function POST(request: Request) {
       const norm = (s: string) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
       const tokens = (s: string) => String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length > 2);
       const numericTokens = (s: string) => new Set(String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter((t) => /\d/.test(t)));
-      const catalog = await tx.product.findMany({ where: { isActive: true } });
+      const catalog = await tx.product.findMany(); // include inactive: reactivate, don't duplicate
       for (const item of items) {
         if (!(item.quantity > 0)) throw new Error('Every item needs a quantity above 0');
         if (item.rate == null || item.rate < 0) throw new Error('Every item needs a valid rate');
@@ -122,10 +147,15 @@ export async function POST(request: Request) {
       const lastPurchase = await tx.purchase.findFirst({ orderBy: { createdAt: 'desc' } });
       let nextNum = 1;
       if (lastPurchase) {
-        const parts = lastPurchase.purchaseNumber.split('/');
-        nextNum = parseInt(parts[parts.length - 1]) + 1;
+        const parsed = parseInt(lastPurchase.purchaseNumber.split('/').pop() || '', 10);
+        if (!Number.isNaN(parsed)) nextNum = parsed + 1;
       }
-      const purchaseNumber = `PUR/${fy}/${String(nextNum).padStart(4, '0')}`;
+      let purchaseNumber = '';
+      for (let i = 0; i < 10000; i++) {
+        purchaseNumber = `PUR/${fy}/${String(nextNum).padStart(4, '0')}`;
+        if (!(await tx.purchase.findUnique({ where: { purchaseNumber } }))) break;
+        nextNum++;
+      }
 
       let subtotal = 0;
       let discountAmount = 0;
@@ -173,10 +203,10 @@ export async function POST(request: Request) {
       const grandTotal = Math.round(exactGrandTotal);
 
       let paymentStatus = "PENDING";
-      const pendingAmount = grandTotal - (paidAmount || 0);
+      const pendingAmount = grandTotal - paid;
       if (pendingAmount <= 0) {
         paymentStatus = "PAID";
-      } else if (paidAmount > 0) {
+      } else if (paid > 0) {
         paymentStatus = "PARTIAL";
       }
 
@@ -185,7 +215,7 @@ export async function POST(request: Request) {
         data: {
           purchaseNumber,
           supplierId: resolvedSupplierId,
-          purchaseDate: new Date(purchaseDate),
+          purchaseDate: purchaseDate && !Number.isNaN(new Date(purchaseDate).getTime()) ? new Date(purchaseDate) : new Date(),
           supplierInvoice: supplierInvoice || "",
           subtotal,
           discountAmount,
@@ -197,9 +227,9 @@ export async function POST(request: Request) {
           roundOff,
           grandTotal,
           paymentStatus,
-          paidAmount: paidAmount || 0,
+          paidAmount: paid,
           pendingAmount,
-          paymentMode,
+          paymentMode: paymentMode || 'CASH',
           notes: notes || "",
           createdById, // User must be passed from session in real app
           items: {

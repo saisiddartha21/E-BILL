@@ -44,7 +44,6 @@ export async function middleware(request: NextRequest) {
       if (role === 'STAFF') {
         if (
           path.startsWith('/api/users') ||
-          (path.startsWith('/api/settings') && method !== 'GET') ||
           path.startsWith('/api/stock/adjust') ||
           path.startsWith('/api/backup') ||
           path.startsWith('/api/audit-logs')

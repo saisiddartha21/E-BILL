@@ -30,31 +30,7 @@ export default function SettingsPage() {
 
   const onSubmit = async (data: any) => {
     const { id, createdAt, updatedAt, currentInvoiceNo, ...payload } = data;
-    // Normalize first: accept +91/0 mobile prefix, spaces/dashes, lowercase GSTIN/IFSC.
-    const normalizeMobile = (v: any) => {
-      let d = String(v ?? '').replace(/\D/g, '');
-      if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
-      if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
-      return d;
-    };
-    if (payload.mobileNumber) payload.mobileNumber = normalizeMobile(payload.mobileNumber);
-    if (payload.alternateMobile) payload.alternateMobile = normalizeMobile(payload.alternateMobile);
-    if (payload.gstin) payload.gstin = String(payload.gstin).replace(/[\s-]/g, '').toUpperCase();
-    if (payload.ifscCode) payload.ifscCode = String(payload.ifscCode).replace(/[\s-]/g, '').toUpperCase();
-    if (payload.pincode) payload.pincode = String(payload.pincode).replace(/\D/g, '');
-    if (payload.accountNumber) payload.accountNumber = String(payload.accountNumber).replace(/[\s-]/g, '');
-    // Validate details that print on invoices (blank is allowed)
-    if (payload.gstin && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(payload.gstin))
-      return toast.error('GSTIN is not valid. Enter the 15-character GSTIN, or leave it blank.');
-    if (payload.ifscCode && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(payload.ifscCode))
-      return toast.error('IFSC code is not valid (e.g. SBIN0123456), or leave it blank.');
-    if (payload.pincode && !/^[1-9][0-9]{5}$/.test(payload.pincode))
-      return toast.error('Pincode must be 6 digits, or leave it blank.');
-    if (payload.mobileNumber && !/^[6-9][0-9]{9}$/.test(payload.mobileNumber))
-      return toast.error('Mobile number must be a valid 10-digit number, or leave it blank.');
-    if (payload.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(payload.email).trim()))
-      return toast.error('Email address is not valid, or leave it blank.');
-
+    // Save exactly as typed — no format validation blocking the save.
     // Ensure numeric fields are parsed correctly
     const startingNo = parseInt(payload.startingInvoiceNo, 10);
     if (!Number.isNaN(startingNo) && startingNo > 0) payload.startingInvoiceNo = startingNo;

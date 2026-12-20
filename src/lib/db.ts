@@ -2,12 +2,13 @@ import { PrismaClient } from '@prisma/client';
 import fs from 'fs';
 import path from 'path';
 
-// SQLite needs write access to the DB file AND its directory (journal/WAL
-// files). On Zoho Catalyst AppSail the deployed app directory is read-only:
-// the bundled prisma/dev.db is readable but NOT writable, so every write
-// (purchase save, settings save) failed or was lost and saved products never
-// appeared in Products/Stock. Only use a DB path that is truly writable;
-// otherwise copy the bundled DB to /tmp (writable) and use that copy.
+// SQLite needs write access to the DB file AND its directory (journal/WAL).
+// On Zoho Catalyst AppSail the deployed app directory is read-only, so a
+// DATABASE_URL like "file:./prisma/dev.db" (set in Zoho env, or left over
+// from an earlier Vercel setup) points at a read-only file and EVERY write
+// (settings save, purchase save) fails. So: honour DATABASE_URL only when
+// it is an external DB (postgres/mysql/...) or a truly writable SQLite
+// file; otherwise copy the bundled DB to writable /tmp and use that.
 // NOTE: /tmp is per-deployment — redeploying resets it to the bundled DB.
 // For permanent data set DATABASE_URL to an external database.
 function isWritableDb(dbPath: string): boolean {
@@ -20,32 +21,71 @@ function isWritableDb(dbPath: string): boolean {
   }
 }
 
+function isValidSqliteFile(dbPath: string): boolean {
+  try {
+    const fd = fs.openSync(dbPath, 'r');
+    const buf = Buffer.alloc(16);
+    const read = fs.readSync(fd, buf, 0, 16, 0);
+    fs.closeSync(fd);
+    return read === 16 && buf.toString('utf8').startsWith('SQLite format 3');
+  } catch {
+    return false;
+  }
+}
+
+// Resolve a "file:..." SQLite URL to candidate absolute paths. Prisma
+// resolves relative SQLite paths against the prisma/ schema directory,
+// while plain fs code resolves against cwd — try both.
+function sqliteCandidates(url: string): string[] {
+  const raw = decodeURIComponent(url.replace(/^file:/, '').split('?')[0]);
+  if (path.isAbsolute(raw)) return [raw];
+  return [
+    path.join(process.cwd(), 'prisma', raw),
+    path.join(process.cwd(), raw),
+    path.resolve(raw),
+  ];
+}
+
+function bundledDbCandidates(): string[] {
+  return [
+    path.join(process.cwd(), 'prisma', 'dev.db'),
+    path.join(process.cwd(), 'dev.db'),
+    path.resolve('./prisma/dev.db'),
+    path.resolve('./dev.db'),
+  ];
+}
+
 function initializeDatabase(): string {
-  // 1. Explicit DATABASE_URL (external DB — the permanent option).
-  if (process.env.DATABASE_URL && process.env.DATABASE_URL.trim() !== '') {
-    return process.env.DATABASE_URL;
+  const envUrl = (process.env.DATABASE_URL || '').trim();
+
+  // 1. External database (postgres://, mysql://, libsql://, ...) — the
+  //    permanent option, always honoured as-is.
+  if (envUrl && !envUrl.startsWith('file:')) return envUrl;
+
+  // 2. SQLite DATABASE_URL: honour it ONLY if the file is truly writable.
+  //    A read-only path here is exactly what broke settings/purchase saves
+  //    on Zoho, so fall through to the /tmp copy instead of failing writes.
+  const envCandidates = envUrl ? sqliteCandidates(envUrl) : [];
+  for (const candidate of envCandidates) {
+    if (fs.existsSync(candidate) && isValidSqliteFile(candidate) && isWritableDb(candidate)) {
+      return `file:${candidate}`;
+    }
   }
 
-  const localDbPath = path.join(process.cwd(), 'prisma', 'dev.db');
-
-  // 2. Local dev: bundled DB is writable, use it directly.
-  if (fs.existsSync(localDbPath) && isWritableDb(localDbPath)) {
-    return `file:${localDbPath}`;
+  // 3. Local dev: bundled DB writable, use it directly.
+  for (const candidate of bundledDbCandidates()) {
+    if (fs.existsSync(candidate) && isValidSqliteFile(candidate) && isWritableDb(candidate)) {
+      return `file:${candidate}`;
+    }
   }
 
-  // 3. Read-only deploy dir (Zoho/Vercel/Lambda): work on a /tmp copy.
-  //    Never overwrite an existing /tmp DB, so data survives restarts
-  //    within the same deployment.
+  // 4. Read-only deploy dir (Zoho/Vercel/Lambda): work on a /tmp copy.
+  //    Keep an existing valid /tmp DB (data survives restarts within the
+  //    deployment); replace a missing/corrupt/empty one from the bundle.
   const tmpDbPath = path.join('/tmp', 'dev.db');
-  if (!fs.existsSync(tmpDbPath)) {
-    const possibleBundledPaths = [
-      localDbPath,
-      path.join(process.cwd(), 'dev.db'),
-      path.resolve('./prisma/dev.db'),
-      path.resolve('./dev.db'),
-    ];
-    for (const srcPath of possibleBundledPaths) {
-      if (fs.existsSync(srcPath)) {
+  if (!isValidSqliteFile(tmpDbPath) || !isWritableDb(tmpDbPath)) {
+    for (const srcPath of [...envCandidates, ...bundledDbCandidates()]) {
+      if (fs.existsSync(srcPath) && isValidSqliteFile(srcPath)) {
         try {
           fs.copyFileSync(srcPath, tmpDbPath);
           fs.chmodSync(tmpDbPath, 0o666);
@@ -58,7 +98,7 @@ function initializeDatabase(): string {
     }
   }
 
-  if (fs.existsSync(tmpDbPath)) {
+  if (isValidSqliteFile(tmpDbPath)) {
     try { fs.chmodSync(tmpDbPath, 0o666); } catch {}
     console.warn(
       'Using /tmp/dev.db (deploy dir read-only). Data resets on redeploy — ' +
@@ -67,16 +107,22 @@ function initializeDatabase(): string {
     return `file:${tmpDbPath}`;
   }
 
-  return 'file:./prisma/dev.db';
+  // Last resort: original env/bundled path (reads may still work).
+  return envUrl || 'file:./prisma/dev.db';
 }
 
-process.env.DATABASE_URL = initializeDatabase();
+const databaseUrl = initializeDatabase();
+process.env.DATABASE_URL = databaseUrl;
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
 };
 
-export const prisma = globalForPrisma.prisma ?? new PrismaClient();
+// Pass the resolved URL explicitly so Prisma never falls back to a
+// read-only DATABASE_URL from the deploy environment.
+export const prisma =
+  globalForPrisma.prisma ??
+  new PrismaClient({ datasources: { db: { url: databaseUrl } } });
 
 if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma;
 
