@@ -125,9 +125,16 @@ export async function POST(request: Request) {
 
       // Always generate on the server and advance the counter in the same
       // transaction. Client-supplied numbers caused duplicates / stale counters.
-      const nextInvoiceNo = Math.max(settings.currentInvoiceNo, settings.startingInvoiceNo - 1) + 1;
-      const paddedNumber = nextInvoiceNo.toString().padStart(4, '0');
-      const invoiceNumber = `${settings.invoicePrefix || 'SVE'}/${fy}/${paddedNumber}`;
+      let nextInvoiceNo = Math.max(settings.currentInvoiceNo, settings.startingInvoiceNo - 1) + 1;
+      let invoiceNumber = '';
+      // Skip numbers already used (old/test invoices) to avoid unique errors.
+      for (let i = 0; i < 10000; i++) {
+        const paddedNumber = nextInvoiceNo.toString().padStart(4, '0');
+        invoiceNumber = `${settings.invoicePrefix || 'SVE'}/${fy}/${paddedNumber}`;
+        const existing = await tx.salesInvoice.findUnique({ where: { invoiceNumber } });
+        if (!existing) break;
+        nextInvoiceNo++;
+      }
       await tx.companySettings.update({
         where: { id: 'default' },
         data: { currentInvoiceNo: nextInvoiceNo }
