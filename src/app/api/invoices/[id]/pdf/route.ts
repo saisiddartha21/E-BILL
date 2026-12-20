@@ -127,9 +127,9 @@ export async function GET(request: Request, { params }: { params: { id: string }
       { text: 'Total', colSpan: 3, alignment: 'right', bold: true, fillColor: '#eef2f8' },
       {}, {},
       { text: totalQtyLabel, bold: true, alignment: 'center', fillColor: '#eef2f8' },
-      { fillColor: '#eef2f8' },
-      { fillColor: '#eef2f8' },
-      { fillColor: '#eef2f8' },
+      { text: '', fillColor: '#eef2f8' },
+      { text: '', fillColor: '#eef2f8' },
+      { text: '', fillColor: '#eef2f8' },
       { text: `₹ ${inv.grandTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, bold: true, alignment: 'right', fillColor: '#eef2f8' }
     ]);
 
@@ -283,7 +283,7 @@ export async function GET(request: Request, { params }: { params: { id: string }
                     body: [
                       [
                         { text: 'Sl No.', bold: true, color: '#ffffff', fillColor: NAVY, alignment: 'center' },
-                        { text: 'Description of Goods', bold: true },
+                        { text: 'Description of Goods', bold: true, color: '#ffffff', fillColor: NAVY },
                         { text: 'HSN/SAC', bold: true, color: '#ffffff', fillColor: NAVY, alignment: 'center' },
                         { text: 'Quantity', bold: true, color: '#ffffff', fillColor: NAVY, alignment: 'center' },
                         { text: 'Rate', bold: true, color: '#ffffff', fillColor: NAVY, alignment: 'right' },
@@ -467,10 +467,18 @@ export async function GET(request: Request, { params }: { params: { id: string }
 
     const pdfDocGenerator = pdfmake.createPdf(docDefinition);
 
-    const buffer = await new Promise<Buffer>((resolve) => {
-      pdfDocGenerator.getBuffer((buf) => {
-        resolve(buf);
-      });
+    const buffer = await new Promise<Buffer>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('PDF generation timed out')), 20000);
+      try {
+        pdfDocGenerator.getBuffer((buf) => {
+          clearTimeout(timer);
+          if (!buf || buf.length === 0) reject(new Error('PDF generation produced an empty file'));
+          else resolve(buf);
+        });
+      } catch (e) {
+        clearTimeout(timer);
+        reject(e);
+      }
     });
 
     return new NextResponse(new Uint8Array(buffer), {
