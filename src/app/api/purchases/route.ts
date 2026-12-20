@@ -56,24 +56,64 @@ export async function POST(request: Request) {
       }
       if (!resolvedSupplierId) throw new Error('Please select a supplier');
 
-      // Auto-create products extracted from a PDF that are not in the catalog yet.
+      // Resolve every line to a catalog product: by id, exact name/SKU, or
+      // fuzzy name match (size/number tokens must match, so 500 LTRS never
+      // merges into 750 LTRS). Existing products get price/GST/HSN updated
+      // from the invoice; new ones are auto-created. Stock is added below.
+      if (!Array.isArray(items) || !items.length) throw new Error('Add at least one item');
+      const norm = (s: string) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const tokens = (s: string) => String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length > 2);
+      const numericTokens = (s: string) => new Set(String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter((t) => /\d/.test(t)));
+      const catalog = await tx.product.findMany({ where: { isActive: true } });
       for (const item of items) {
-        if (!item.productId && item.productName?.trim()) {
-          const existing = await tx.product.findFirst({ where: { name: { equals: item.productName.trim() } } });
-          if (existing) { item.productId = existing.id; continue; }
-          let category = await tx.category.findFirst({ orderBy: { createdAt: 'asc' } });
-          if (!category) category = await tx.category.create({ data: { name: 'General' } });
-          const sku = 'AUTO-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
-          const created = await tx.product.create({
+        if (!(item.quantity > 0)) throw new Error('Every item needs a quantity above 0');
+        if (item.rate == null || item.rate < 0) throw new Error('Every item needs a valid rate');
+        let product = item.productId ? catalog.find((p: any) => p.id === item.productId) : undefined;
+        if (!product && item.productName?.trim()) {
+          const name = item.productName.trim();
+          product =
+            catalog.find((p: any) => norm(p.name) === norm(name) || norm(p.sku) === norm(name)) ||
+            catalog
+              .map((p: any) => {
+                const a = numericTokens(name); const b = numericTokens(p.name);
+                if (a.size !== b.size || Array.from(a).some((t) => !b.has(t))) return { p, score: 0 };
+                const pt = tokens(p.name); const nt = new Set(tokens(name));
+                return { p, score: pt.length ? pt.filter((t) => nt.has(t)).length / pt.length : 0 };
+              })
+              .filter((x: any) => x.score >= 0.7)
+              .sort((x: any, y: any) => y.score - x.score)[0]?.p;
+        }
+        if (product) {
+          const updated = await tx.product.update({
+            where: { id: product.id },
             data: {
-              sku, name: item.productName.trim(), categoryId: category.id,
-              hsnCode: item.hsnCode || '', unit: item.unit || 'NOS',
-              purchasePrice: item.rate || 0, sellingPrice: item.rate || 0,
-              gstRate: item.gstRate ?? 18, supplierId: resolvedSupplierId,
+              ...(item.rate > 0 ? { purchasePrice: item.rate } : {}),
+              ...(item.rate > 0 && (!product.sellingPrice || product.sellingPrice < item.rate)
+                ? { sellingPrice: item.rate } : {}),
+              gstRate: item.gstRate ?? product.gstRate,
+              hsnCode: item.hsnCode || product.hsnCode,
+              unit: item.unit || product.unit,
+              supplierId: resolvedSupplierId,
             },
           });
-          item.productId = created.id;
+          Object.assign(product, updated);
+          item.productId = product.id;
+          continue;
         }
+        if (!item.productName?.trim()) throw new Error('Select a product for every item');
+        let category = await tx.category.findFirst({ orderBy: { createdAt: 'asc' } });
+        if (!category) category = await tx.category.create({ data: { name: 'General' } });
+        const sku = 'AUTO-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+        const created = await tx.product.create({
+          data: {
+            sku, name: item.productName.trim(), categoryId: category.id,
+            hsnCode: item.hsnCode || '', unit: item.unit || 'NOS',
+            purchasePrice: item.rate || 0, sellingPrice: item.rate || 0,
+            gstRate: item.gstRate ?? 18, supplierId: resolvedSupplierId,
+          },
+        });
+        catalog.push(created);
+        item.productId = created.id;
       }
 
       // 1. Generate purchase number
@@ -93,26 +133,36 @@ export async function POST(request: Request) {
       let sgstTotal = 0;
       let igstTotal = 0;
 
+      // Recompute money server-side from qty × rate + GST (rate is ex-GST),
+      // so imported/manual edits always total like the supplier invoice.
       const purchaseItemsData = items.map((item: any) => {
+        const gstRate = item.gstRate ?? 18;
+        const discount = item.discount || 0;
+        const taxable = Math.round((item.quantity * item.rate - discount) * 100) / 100;
+        const tax = Math.round(taxable * gstRate) / 100;
+        const interState = (item.igstAmount || 0) > 0;
+        const cgstAmount = interState ? 0 : Math.round((tax / 2) * 100) / 100;
+        const sgstAmount = interState ? 0 : Math.round((tax - cgstAmount) * 100) / 100;
+        const igstAmount = interState ? tax : 0;
         subtotal += item.quantity * item.rate;
-        discountAmount += item.discount || 0;
-        taxableAmount += item.taxableAmount;
-        cgstTotal += item.cgstAmount || 0;
-        sgstTotal += item.sgstAmount || 0;
-        igstTotal += item.igstAmount || 0;
+        discountAmount += discount;
+        taxableAmount += taxable;
+        cgstTotal += cgstAmount;
+        sgstTotal += sgstAmount;
+        igstTotal += igstAmount;
 
         return {
           productId: item.productId,
           quantity: item.quantity,
-          unit: item.unit,
+          unit: item.unit || 'NOS',
           rate: item.rate,
-          discount: item.discount || 0,
-          taxableAmount: item.taxableAmount,
-          gstRate: item.gstRate,
-          cgstAmount: item.cgstAmount || 0,
-          sgstAmount: item.sgstAmount || 0,
-          igstAmount: item.igstAmount || 0,
-          totalAmount: item.totalAmount
+          discount,
+          taxableAmount: taxable,
+          gstRate,
+          cgstAmount,
+          sgstAmount,
+          igstAmount,
+          totalAmount: Math.round((taxable + tax) * 100) / 100
         };
       });
 
@@ -160,10 +210,14 @@ export async function POST(request: Request) {
         }
       });
 
-      // 3 & 4. Stock Movement and Update
+      // 3 & 4. Stock Movement and Update (balance accumulates if the same
+      // product appears on more than one line)
+      const runningStock = new Map<string, number>();
       for (const item of purchaseItemsData) {
         const product = await tx.product.findUnique({ where: { id: item.productId }});
         if (product) {
+          const balanceAfter = (runningStock.get(item.productId) ?? product.currentStock) + item.quantity;
+          runningStock.set(item.productId, balanceAfter);
           await tx.product.update({
             where: { id: item.productId },
             data: {
@@ -182,7 +236,7 @@ export async function POST(request: Request) {
               referenceNumber: purchaseNumber,
               quantityIn: item.quantity,
               quantityOut: 0,
-              balanceAfter: product.currentStock + item.quantity,
+              balanceAfter,
             }
           });
         }
