@@ -4,12 +4,14 @@ export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
 import { logAudit } from '@/lib/audit';
 import { isValidImageDataUrl } from '@/lib/avatar';
+import { getCompanyExtras, setCompanyExtras } from '@/lib/company-extras';
 
 export async function GET(req: NextRequest) {
   try {
     const settings = await prisma.companySettings.findFirst();
-    if (!settings) return NextResponse.json({ companyName: 'SRI VAISHNAVI TRADERS', state: 'Telangana', stateCode: '36', invoicePrefix: 'SVE', startingInvoiceNo: 1, currentInvoiceNo: 0 });
-    return NextResponse.json({ ...settings, companyName: settings.companyName?.replace(/ENTERPRISES/i, 'TRADERS') || 'SRI VAISHNAVI TRADERS' });
+    const extras = await getCompanyExtras();
+    if (!settings) return NextResponse.json({ companyName: 'SRI VAISHNAVI TRADERS', state: 'Telangana', stateCode: '36', invoicePrefix: 'SVE', startingInvoiceNo: 1, currentInvoiceNo: 0, ...extras });
+    return NextResponse.json({ ...settings, ...extras, companyName: settings.companyName?.replace(/ENTERPRISES/i, 'TRADERS') || 'SRI VAISHNAVI TRADERS' });
   } catch (error) {
     console.error('Settings GET error:', error);
     return NextResponse.json({ error: 'Could not load settings' }, { status: 500 });
@@ -40,6 +42,16 @@ async function saveSettings(req: NextRequest) {
     if (parsed.logoUrl !== undefined && !isValidImageDataUrl(parsed.logoUrl)) {
       return NextResponse.json({ error: 'Company logo must be a PNG, JPG or WebP image under the size limit' }, { status: 400 });
     }
+    // UPI ID + signature live in self-migrating columns (company-extras).
+    const extras: { upiId?: string; signatureUrl?: string } = {};
+    if (body.upiId !== undefined) extras.upiId = body.upiId === null ? '' : String(body.upiId).trim();
+    if (body.signatureUrl !== undefined) {
+      const sig = body.signatureUrl === null ? '' : String(body.signatureUrl).trim();
+      if (!isValidImageDataUrl(sig)) {
+        return NextResponse.json({ error: 'Signature must be a PNG, JPG or WebP image under the size limit' }, { status: 400 });
+      }
+      extras.signatureUrl = sig;
+    }
     if (parsed.gstin) parsed.gstin = parsed.gstin.replace(/\s+/g, '').toUpperCase();
     if (parsed.ifscCode) parsed.ifscCode = parsed.ifscCode.replace(/\s+/g, '').toUpperCase();
 
@@ -59,9 +71,13 @@ async function saveSettings(req: NextRequest) {
       create: { id: 'default', ...parsed },
     });
 
+    if (extras.upiId !== undefined || extras.signatureUrl !== undefined) {
+      await setCompanyExtras(settings.id, extras);
+    }
+
     await logAudit(userId, 'UPDATE_SETTINGS', 'Settings', settings.id, { updated: true });
 
-    return NextResponse.json(settings);
+    return NextResponse.json({ ...settings, ...(await getCompanyExtras()) });
   } catch (error: any) {
     console.error('Settings error:', error);
     return NextResponse.json(

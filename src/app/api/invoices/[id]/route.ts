@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/db';
+import { getCompanyExtras } from '@/lib/company-extras';
 
 export async function GET(request: Request, { params }: { params: { id: string } }) {
   try {
@@ -13,7 +14,8 @@ export async function GET(request: Request, { params }: { params: { id: string }
     });
 
     if (!invoice) return NextResponse.json({ error: 'Invoice not found' }, { status: 404 });
-    const company = await prisma.companySettings.findFirst();
+    const settings = await prisma.companySettings.findFirst();
+    const company = settings ? { ...settings, ...(await getCompanyExtras()) } : settings;
     return NextResponse.json({ ...invoice, company });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });

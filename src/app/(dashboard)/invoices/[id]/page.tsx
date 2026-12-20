@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/card';
 import toast from 'react-hot-toast';
 import { ToWords } from 'to-words';
 import { DEFAULT_LOGO_DATA_URL } from '@/lib/default-logo';
+import { buildUpiUri, invoiceStamp, isValidUpiId, qrSvg, upiPayableAmount } from '@/lib/upi';
 
 const toWords = new ToWords();
 
@@ -66,6 +67,15 @@ export default function InvoiceDetailPage() {
   // Calculate GST rate breakdown totals
   const halfCgstTotal = invoice.cgstTotal ?? ((invoice.totalTax || 0) / 2);
   const halfSgstTotal = invoice.sgstTotal ?? ((invoice.totalTax || 0) / 2);
+
+  // Premium print extras: UPI QR (balance due prefilled), paid/balance stamp.
+  const stamp = invoiceStamp(invoice);
+  const payable = upiPayableAmount(invoice);
+  const showUpiQr = isValidUpiId(company.upiId) && invoice.status !== 'CANCELLED' && payable > 0;
+  const upiQrHtml = showUpiQr
+    ? qrSvg(buildUpiUri({ upiId: company.upiId, payeeName: company.companyName, amount: payable, note: `Invoice ${invoice.invoiceNumber}` }), 104)
+    : '';
+  const logoSrc = company.logoUrl || DEFAULT_LOGO_DATA_URL;
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
@@ -136,13 +146,30 @@ export default function InvoiceDetailPage() {
       </div>
 
       {/* Tally Prime GST Tax Invoice Box */}
-      <Card className="bg-white text-black p-4 shadow-lg print:shadow-none print:p-0 border-none font-sans text-xs" id="printable-invoice">
+      <Card className="relative overflow-hidden bg-white text-black p-4 shadow-lg print:shadow-none print:p-0 border-none font-sans text-xs" id="printable-invoice">
+        {/* Faint logo watermark */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={logoSrc} alt="" aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 w-[430px] max-w-[70%] -translate-x-1/2 -translate-y-1/2 opacity-[0.055]" style={{ WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }} />
 
-        {/* Invoice Title */}
-        <h1 className="text-center text-sm font-bold mb-1">Tax Invoice</h1>
+        {/* Premium navy/gold header band */}
+        <div className="relative mb-2 flex items-center gap-3 rounded-t-lg px-3 py-2.5 text-white" style={{ background: 'linear-gradient(100deg,#0a1f3a 0%,#0f2a4a 55%,#173f6b 100%)', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={logoSrc} alt="Company logo" className="h-14 w-14 shrink-0 rounded-xl bg-white object-contain p-1" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-base font-extrabold uppercase tracking-wide">{company.companyName}</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.22em]" style={{ color: '#d9b45b' }}>Pipes · Fittings · Sanitaryware · Bathroom Solutions</p>
+            <p className="mt-0.5 text-[10px] text-slate-200">{[company.mobileNumber && `Cell: ${company.mobileNumber}`, company.gstin && `GSTIN: ${company.gstin}`, company.email].filter(Boolean).join('  |  ')}</p>
+          </div>
+          <div className="shrink-0 text-right">
+            <h1 className="text-lg font-extrabold uppercase tracking-widest">Tax Invoice</h1>
+            <p className="text-[11px] font-bold" style={{ color: '#d9b45b' }}>{invoice.invoiceNumber}</p>
+            <p className="text-[10px] text-slate-200">{format(new Date(invoice.invoiceDate), 'dd-MMM-yyyy')}</p>
+          </div>
+        </div>
+        <div className="relative mb-2 h-[3px] rounded" style={{ background: 'linear-gradient(90deg,#b8860b,#d9b45b,#b8860b)', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }} />
 
         {/* Outer Frame */}
-        <div className="border border-black">
+        <div className="relative border border-black bg-white/60">
 
           {/* Header Split: Left (Seller, Consignee, Buyer) | Right (Invoice Metadata Grid) */}
           <div className="grid grid-cols-12 border-b border-black">
@@ -153,7 +180,7 @@ export default function InvoiceDetailPage() {
               {/* Seller / Company Details */}
               <div className="p-2 border-b border-black leading-snug">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={company.logoUrl || DEFAULT_LOGO_DATA_URL} alt="Company logo" className="mb-1 h-14 w-14 object-contain" />
+                <img src={logoSrc} alt="Company logo" className="mb-1 h-10 w-10 object-contain" />
                 <h2 className="font-bold text-sm uppercase tracking-tight">{company.companyName}</h2>
                 <p>{company.shopAddress || 'Address not set in Settings'}</p>
                 <p>{[company.city, company.pincode].filter(Boolean).join(' - ') || '—'}</p>
@@ -237,7 +264,7 @@ export default function InvoiceDetailPage() {
           <div className="border-b border-black">
             <table className="w-full text-xs border-collapse">
               <thead>
-                <tr className="border-b border-black text-[11px] font-bold">
+                <tr className="border-b border-black text-[11px] font-bold text-white" style={{ background: '#0f2a4a', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
                   <th className="border-r border-black px-1.5 py-1 text-center w-10">Sl No.</th>
                   <th className="border-r border-black px-2 py-1 text-left">Description of Goods</th>
                   <th className="border-r border-black px-1.5 py-1 text-center w-20">HSN/SAC</th>
@@ -314,7 +341,7 @@ export default function InvoiceDetailPage() {
                 )}
 
                 {/* Table Total Row */}
-                <tr className="border-t border-black font-bold text-xs">
+                <tr className="border-t-2 border-black font-bold text-xs" style={{ background: '#eef2f8', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
                   <td colSpan={3} className="border-r border-black px-2 py-1 text-right">Total</td>
                   <td className="border-r border-black px-1.5 py-1 text-center font-bold">
                     {totalQtyLabel}
@@ -381,42 +408,78 @@ export default function InvoiceDetailPage() {
             <span className="font-bold">{formatAmountInWords(invoice.totalTax || 0)}</span>
           </div>
 
-          {/* Declaration & Bank Details */}
+          {/* Declaration, Bank Details & UPI QR */}
           <div className="grid grid-cols-12 border-b border-black">
-            <div className="col-span-6 border-r border-black p-2 space-y-1">
-              <p className="font-bold underline text-[11px]">Declaration</p>
+            <div className={`${showUpiQr ? 'col-span-5' : 'col-span-6'} border-r border-black p-2 space-y-1`}>
+              <p className="font-bold underline text-[11px]" style={{ color: '#0f2a4a' }}>Declaration</p>
               <p className="text-[10px] text-gray-700 leading-tight">
                 We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.
               </p>
               {company.termsAndConditions && (
                 <p className="text-[10px] text-gray-700 leading-tight"><span className="font-bold">Terms: </span>{company.termsAndConditions}</p>
               )}
+              <p className="pt-1 text-[10px] font-semibold" style={{ color: '#0f2a4a' }}>
+                Paid: ₹{(invoice.paidAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                {'  ·  '}Balance Due: ₹{(invoice.balanceAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+              </p>
             </div>
-            <div className="col-span-6 p-2 text-[11px] leading-tight space-y-0.5">
-              <p className="font-bold">Company's Bank Details</p>
-              <p>A/c Holder's Name: <strong>{company.accountHolderName || company.companyName}</strong></p>
-              <p>Bank Name: <strong>{company.bankName || '—'}</strong></p>
-              <p>A/c No.: <strong>{company.accountNumber || '—'}</strong></p>
-              <p>Branch & IFSC: <strong>{company.bankBranch || '—'} & {company.ifscCode || '—'}</strong></p>
+            <div className={`${showUpiQr ? 'col-span-4' : 'col-span-6'} border-r border-black p-2 text-[11px] leading-tight`}>
+              <p className="mb-1 font-bold" style={{ color: '#0f2a4a' }}>Company's Bank Details</p>
+              <table className="w-full border-collapse">
+                <tbody>
+                  {[
+                    ["A/c Holder", company.accountHolderName || company.companyName],
+                    ['Bank', company.bankName || '—'],
+                    ['A/c No.', company.accountNumber || '—'],
+                    ['Branch', company.bankBranch || '—'],
+                    ['IFSC', company.ifscCode || '—'],
+                    ...(company.upiId ? [['UPI ID', company.upiId]] : []),
+                  ].map(([label, value]) => (
+                    <tr key={label} className="border-b border-slate-200 last:border-0">
+                      <td className="py-0.5 pr-2 text-slate-500">{label}</td>
+                      <td className="py-0.5 text-right font-bold">{value}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
+            {showUpiQr && (
+              <div className="col-span-3 flex flex-col items-center justify-center p-2 text-center">
+                <div className="rounded-lg border-2 p-1" style={{ borderColor: '#0f2a4a', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }} dangerouslySetInnerHTML={{ __html: upiQrHtml }} />
+                <p className="mt-1 text-[10px] font-extrabold uppercase tracking-wide" style={{ color: '#0f2a4a' }}>Scan &amp; Pay ₹{payable.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</p>
+                <p className="text-[9px] text-slate-500">{company.upiId} · GPay / PhonePe / Paytm</p>
+              </div>
+            )}
           </div>
 
-          {/* Signatures */}
-          <div className="grid grid-cols-12 text-xs">
+          {/* Signatures + paid/balance stamp */}
+          <div className="relative grid grid-cols-12 text-xs">
             <div className="col-span-6 border-r border-black p-3 pt-12">
               <p className="font-medium">Customer's Seal and Signature</p>
             </div>
-            <div className="col-span-6 p-3 pt-4 text-right flex flex-col justify-between">
+            <div className="relative col-span-6 p-3 pt-3 text-right flex flex-col justify-between min-h-[96px]">
               <p className="font-bold">for {company.companyName}</p>
-              <p className="font-medium pt-8">{company.authorizedSignatory ? `${company.authorizedSignatory} · ` : 'Authorised Signatory'}</p>
+              <div className="pointer-events-none absolute right-24 top-6 -rotate-12 rounded-md border-[3px] px-3 py-1 text-center opacity-90" style={{ borderColor: stamp.color, color: stamp.color, WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
+                <p className="text-base font-extrabold uppercase leading-none tracking-widest">{stamp.label}</p>
+                {stamp.sub && <p className="mt-0.5 text-[9px] font-bold leading-none">{stamp.sub}</p>}
+              </div>
+              {company.signatureUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={company.signatureUrl} alt="Authorised signature" className="ml-auto h-12 w-36 object-contain" />
+              ) : (
+                <div className="h-12" />
+              )}
+              <p className="font-medium">{company.authorizedSignatory ? `${company.authorizedSignatory} · Authorised Signatory` : 'Authorised Signatory'}</p>
             </div>
           </div>
         </div>
 
-        {/* Jurisdictional Footer */}
-        <p className="text-center text-[10px] font-bold tracking-widest mt-2 uppercase">
-          SUBJECT TO {(company.city || 'LOCAL').toUpperCase()} JURISDICTION
-        </p>
+        {/* Premium footer band */}
+        <div className="relative mt-2 flex items-center justify-between rounded-b-lg px-3 py-2 text-white" style={{ background: 'linear-gradient(100deg,#0a1f3a,#0f2a4a 60%,#173f6b)', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
+          <p className="text-[9px] font-bold uppercase tracking-widest">Subject to {(company.city || 'Local')} Jurisdiction</p>
+          <p className="text-[10px] font-semibold" style={{ color: '#d9b45b' }}>Thank you for your business!</p>
+          <p className="text-[9px] text-slate-200">{company.mobileNumber || ''}{company.email ? ` · ${company.email}` : ''}</p>
+        </div>
       </Card>
     </div>
   );

@@ -31,7 +31,7 @@ export default function SettingsPage() {
   }, [reset]);
 
   const onSubmit = async (data: any) => {
-    const { id, createdAt, updatedAt, currentInvoiceNo, ...payload } = data;
+    const { id, createdAt, updatedAt, currentInvoiceNo, logoUrl, signatureUrl, ...payload } = data;
     // Save exactly as typed — no format validation blocking the save.
     // Ensure numeric fields are parsed correctly
     const startingNo = parseInt(payload.startingInvoiceNo, 10);
@@ -101,7 +101,8 @@ export default function SettingsPage() {
             <div><label htmlFor="accountHolderName" className="field-label">Account Holder</label><input id="accountHolderName" {...register('accountHolderName')} className="mt-1.5 flex h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-[inset_0_1px_2px_rgba(15,23,42,.04)] transition placeholder:text-slate-400 hover:border-slate-400 focus:border-blue-600 focus:outline-none focus:ring-4 focus:ring-blue-600/15" /></div>
             <div><label htmlFor="accountNumber" className="field-label">Account Number</label><input id="accountNumber" {...register('accountNumber')} className="mt-1.5 flex h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-[inset_0_1px_2px_rgba(15,23,42,.04)] transition placeholder:text-slate-400 hover:border-slate-400 focus:border-blue-600 focus:outline-none focus:ring-4 focus:ring-blue-600/15" /></div>
             <div><label htmlFor="ifscCode" className="field-label">IFSC</label><input id="ifscCode" {...register('ifscCode')} className="mt-1.5 flex h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-[inset_0_1px_2px_rgba(15,23,42,.04)] transition placeholder:text-slate-400 hover:border-slate-400 focus:border-blue-600 focus:outline-none focus:ring-4 focus:ring-blue-600/15" /></div>
-            <div><label htmlFor="bankBranch" className="field-label">Branch</label><input id="bankBranch" {...register('bankBranch')} className="mt-1.5 flex h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-[inset_0_1px_2px_rgba(15,23,42,.04)] transition placeholder:text-slate-400 hover:border-slate-400 focus:border-blue-600 focus:outline-none focus:ring-4 focus:ring-blue-600/15" /></div>
+<div><label htmlFor="upiId" className="field-label">UPI ID (for invoice payment QR)</label><input id="upiId" placeholder="yourshop@okhdfcbank" {...register('upiId')} className="mt-1.5 flex h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-[inset_0_1px_2px_rgba(15,23,42,.04)] transition placeholder:text-slate-400 hover:border-slate-400 focus:border-blue-600 focus:outline-none focus:ring-4 focus:ring-blue-600/15" /><p className="mt-1 text-xs text-slate-500">Printed invoice + PDF lo amount tho QR vastundi. Customer scan chesi pay chestaru.</p></div>
+                        <div><label htmlFor="bankBranch" className="field-label">Branch</label><input id="bankBranch" {...register('bankBranch')} className="mt-1.5 flex h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-[inset_0_1px_2px_rgba(15,23,42,.04)] transition placeholder:text-slate-400 hover:border-slate-400 focus:border-blue-600 focus:outline-none focus:ring-4 focus:ring-blue-600/15" /></div>
           </CardContent>
         </Card>
 
@@ -138,6 +139,8 @@ export default function SettingsPage() {
       <ProfileCard />
 
       <CompanyLogoCard />
+
+      <SignatureCard />
 
       <ChangePasswordCard />
     </div>
@@ -457,6 +460,90 @@ function CompanyLogoCard() {
             )}
             <Button type="button" size="lg" disabled={saving} onClick={onSaveLogo}>
               {saving ? 'Saving...' : 'Save Logo'}
+            </Button>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function SignatureCard() {
+  const [signatureUrl, setSignatureUrl] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    fetch('/api/settings', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.signatureUrl) setSignatureUrl(data.signatureUrl);
+      })
+      .catch(() => {});
+  }, []);
+
+  const onPickSignature = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      setSignatureUrl(await fileToResizedDataUrl(file, 512));
+    } catch (err: any) {
+      toast.error(err?.message || 'Could not read that image');
+    }
+  };
+
+  const onSaveSignature = async () => {
+    setSaving(true);
+    try {
+      const res = await fetch('/api/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ signatureUrl }),
+      });
+      const result = await res.json().catch(() => null);
+      if (res.ok) {
+        toast.success(signatureUrl ? 'Signature saved' : 'Signature removed');
+      } else {
+        toast.error(result?.error || 'Could not save signature. Please try again.');
+      }
+    } catch {
+      toast.error('Could not reach the server. Check your connection and try again.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Authorised Signature</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <p className="mb-4 text-sm text-slate-500">
+          Shown above &quot;Authorised Signatory&quot; on printed invoices and invoice PDFs.
+          White paper meeda signature photo teesi upload cheyyi — PNG/JPG, neat ga crop cheyyi.
+        </p>
+        <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+          {signatureUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={signatureUrl} alt="Authorised signature" className="h-24 w-48 rounded-2xl border border-slate-200 bg-white object-contain p-2 shadow-sm" />
+          ) : (
+            <div className="flex h-24 w-48 items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50 text-xs text-slate-400">
+              No signature uploaded
+            </div>
+          )}
+          <div className="flex flex-col items-start gap-2">
+            <label className="cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
+              Upload Signature
+              <input type="file" accept="image/*" className="hidden" onChange={onPickSignature} />
+            </label>
+            {signatureUrl && (
+              <button type="button" onClick={() => setSignatureUrl('')} className="text-xs font-medium text-red-600 hover:underline">
+                Remove signature
+              </button>
+            )}
+            <Button type="button" size="lg" disabled={saving} onClick={onSaveSignature}>
+              {saving ? 'Saving...' : 'Save Signature'}
             </Button>
           </div>
         </div>

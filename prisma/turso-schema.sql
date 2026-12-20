@@ -35,6 +35,8 @@ CREATE TABLE IF NOT EXISTS "CompanySettings" (
     "stateCode" TEXT NOT NULL DEFAULT '36',
     "pincode" TEXT NOT NULL DEFAULT '',
     "logoUrl" TEXT NOT NULL DEFAULT '',
+    "upiId" TEXT NOT NULL DEFAULT '',
+    "signatureUrl" TEXT NOT NULL DEFAULT '',
     "bankName" TEXT NOT NULL DEFAULT '',
     "accountHolderName" TEXT NOT NULL DEFAULT '',
     "accountNumber" TEXT NOT NULL DEFAULT '',

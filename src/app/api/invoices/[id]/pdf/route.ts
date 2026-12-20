@@ -5,6 +5,12 @@ import pdfFonts from 'pdfmake/build/vfs_fonts';
 import { format } from 'date-fns';
 import { ToWords } from 'to-words';
 import { DEFAULT_LOGO_DATA_URL } from '@/lib/default-logo';
+import { getCompanyExtras } from '@/lib/company-extras';
+import { buildUpiUri, invoiceStamp, isValidUpiId, upiPayableAmount } from '@/lib/upi';
+
+const NAVY = '#0f2a4a';
+const NAVY_DARK = '#0a1f3a';
+const GOLD = '#c9a227';
 
 const toWords = new ToWords();
 
@@ -43,7 +49,7 @@ export async function GET(request: Request, { params }: { params: { id: string }
     if (!invoice) return NextResponse.json({ error: 'Invoice not found' }, { status: 404 });
     const inv: any = invoice;
 
-    const settings: any = await prisma.companySettings.findFirst() || { companyName: 'SRI VAISHNAVI TRADERS', state: 'Telangana', stateCode: '36' };
+    const settings: any = { ...(await prisma.companySettings.findFirst() || { companyName: 'SRI VAISHNAVI TRADERS', state: 'Telangana', stateCode: '36' }), ...(await getCompanyExtras()) };
 
     const rawCompany = inv.company || settings;
     const company = { ...rawCompany, companyName: (rawCompany.companyName || 'SRI VAISHNAVI TRADERS').replace(/ENTERPRISES/i, 'TRADERS') };
@@ -118,13 +124,13 @@ export async function GET(request: Request, { params }: { params: { id: string }
 
     // Total row
     itemRows.push([
-      { text: 'Total', colSpan: 3, alignment: 'right', bold: true },
+      { text: 'Total', colSpan: 3, alignment: 'right', bold: true, fillColor: '#eef2f8' },
       {}, {},
-      { text: totalQtyLabel, bold: true, alignment: 'center' },
-      {},
-      {},
-      {},
-      { text: `₹ ${inv.grandTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, bold: true, alignment: 'right' }
+      { text: totalQtyLabel, bold: true, alignment: 'center', fillColor: '#eef2f8' },
+      { fillColor: '#eef2f8' },
+      { fillColor: '#eef2f8' },
+      { fillColor: '#eef2f8' },
+      { text: `₹ ${inv.grandTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, bold: true, alignment: 'right', fillColor: '#eef2f8' }
     ]);
 
     // Company logo: uploaded data URL from Settings, else the embedded
@@ -133,12 +139,67 @@ export async function GET(request: Request, { params }: { params: { id: string }
       ? company.logoUrl
       : DEFAULT_LOGO_DATA_URL;
 
+    const stamp = invoiceStamp(inv);
+    const payable = upiPayableAmount(inv);
+    const showUpiQr = isValidUpiId(company.upiId) && inv.status !== 'CANCELLED' && payable > 0;
+    const upiUri = showUpiQr
+      ? buildUpiUri({ upiId: company.upiId, payeeName: company.companyName, amount: payable, note: `Invoice ${inv.invoiceNumber}` })
+      : '';
+    const signatureImage = /^data:image\/(png|jpeg);base64,/.test(company.signatureUrl || '') ? company.signatureUrl : '';
+
     const docDefinition: any = {
+      // Faint logo watermark on every page
+      background: () => ({
+        image: logoImage,
+        width: 340,
+        opacity: 0.055,
+        absolutePosition: { x: 128, y: 250 },
+      }),
+      footer: () => ({
+        table: {
+          widths: ['*', '*', '*'],
+          body: [[
+            { text: `SUBJECT TO ${(company.city || 'LOCAL').toUpperCase()} JURISDICTION`, color: '#ffffff', fontSize: 6.5, bold: true, fillColor: NAVY_DARK, margin: [8, 5, 4, 5] },
+            { text: 'Thank you for your business!', color: GOLD, fontSize: 7.5, bold: true, alignment: 'center', fillColor: NAVY_DARK, margin: [4, 5, 4, 5] },
+            { text: [company.mobileNumber, company.email].filter(Boolean).join(' · '), color: '#dbe4f0', fontSize: 6.5, alignment: 'right', fillColor: NAVY_DARK, margin: [4, 5, 8, 5] },
+          ]],
+        },
+        layout: 'noBorders',
+        margin: [20, 0, 20, 12],
+      }),
       pageSize: 'A4',
-      pageMargins: [20, 20, 20, 20],
+      pageMargins: [20, 20, 20, 42],
       defaultStyle: { fontSize: 8, color: '#000000' },
       content: [
-        { text: 'Tax Invoice', alignment: 'center', bold: true, fontSize: 11, margin: [0, 0, 0, 4] },
+        {
+          table: {
+            widths: [58, '*', 150],
+            body: [[
+              { image: logoImage, fit: [50, 50], fillColor: NAVY, margin: [6, 6, 2, 6] },
+              {
+                stack: [
+                  { text: company.companyName, bold: true, fontSize: 14, color: '#ffffff' },
+                  { text: 'PIPES · FITTINGS · SANITARYWARE · BATHROOM SOLUTIONS', fontSize: 6.5, bold: true, color: GOLD, margin: [0, 2, 0, 2] },
+                  { text: [company.mobileNumber && `Cell: ${company.mobileNumber}`, company.gstin && `GSTIN: ${company.gstin}`, company.email].filter(Boolean).join('  |  '), fontSize: 7, color: '#dbe4f0' },
+                ],
+                fillColor: NAVY,
+                margin: [4, 8, 4, 8],
+              },
+              {
+                stack: [
+                  { text: 'TAX INVOICE', bold: true, fontSize: 15, color: '#ffffff', alignment: 'right' },
+                  { text: inv.invoiceNumber, bold: true, fontSize: 9, color: GOLD, alignment: 'right', margin: [0, 2, 0, 1] },
+                  { text: format(new Date(inv.invoiceDate), 'dd-MMM-yyyy'), fontSize: 7.5, color: '#dbe4f0', alignment: 'right' },
+                ],
+                fillColor: NAVY,
+                margin: [4, 8, 8, 8],
+              },
+            ]],
+          },
+          layout: 'noBorders',
+          margin: [0, 0, 0, 2],
+        },
+        { canvas: [{ type: 'rect', x: 0, y: 0, w: 555, h: 3, color: GOLD }], margin: [0, 0, 0, 6] },
         {
           table: {
             widths: ['*'],
@@ -221,14 +282,14 @@ export async function GET(request: Request, { params }: { params: { id: string }
                     widths: [22, '*', 55, 45, 50, 25, 38, 60],
                     body: [
                       [
-                        { text: 'Sl No.', bold: true, alignment: 'center' },
+                        { text: 'Sl No.', bold: true, color: '#ffffff', fillColor: NAVY, alignment: 'center' },
                         { text: 'Description of Goods', bold: true },
-                        { text: 'HSN/SAC', bold: true, alignment: 'center' },
-                        { text: 'Quantity', bold: true, alignment: 'center' },
-                        { text: 'Rate', bold: true, alignment: 'right' },
-                        { text: 'per', bold: true, alignment: 'center' },
-                        { text: 'Disc. %', bold: true, alignment: 'center' },
-                        { text: 'Amount', bold: true, alignment: 'right' }
+                        { text: 'HSN/SAC', bold: true, color: '#ffffff', fillColor: NAVY, alignment: 'center' },
+                        { text: 'Quantity', bold: true, color: '#ffffff', fillColor: NAVY, alignment: 'center' },
+                        { text: 'Rate', bold: true, color: '#ffffff', fillColor: NAVY, alignment: 'right' },
+                        { text: 'per', bold: true, color: '#ffffff', fillColor: NAVY, alignment: 'center' },
+                        { text: 'Disc. %', bold: true, color: '#ffffff', fillColor: NAVY, alignment: 'center' },
+                        { text: 'Amount', bold: true, color: '#ffffff', fillColor: NAVY, alignment: 'right' }
                       ],
                       ...itemRows
                     ]
@@ -256,17 +317,17 @@ export async function GET(request: Request, { params }: { params: { id: string }
                     widths: [100, 35, 60, 35, 60, '*'],
                     body: [
                       [
-                        { text: 'Taxable Value', rowSpan: 2, bold: true, alignment: 'center' },
-                        { text: 'CGST', colSpan: 2, bold: true, alignment: 'center' }, {},
-                        { text: 'SGST', colSpan: 2, bold: true, alignment: 'center' }, {},
-                        { text: 'Total Tax Amount', rowSpan: 2, bold: true, alignment: 'center' }
+                        { text: 'Taxable Value', rowSpan: 2, bold: true, color: '#ffffff', fillColor: NAVY, alignment: 'center' },
+                        { text: 'CGST', colSpan: 2, bold: true, color: '#ffffff', fillColor: NAVY, alignment: 'center' }, {},
+                        { text: 'SGST', colSpan: 2, bold: true, color: '#ffffff', fillColor: NAVY, alignment: 'center' }, {},
+                        { text: 'Total Tax Amount', rowSpan: 2, bold: true, color: '#ffffff', fillColor: NAVY, alignment: 'center' }
                       ],
                       [
                         {},
-                        { text: 'Rate', bold: true, alignment: 'center' },
-                        { text: 'Amount', bold: true, alignment: 'center' },
-                        { text: 'Rate', bold: true, alignment: 'center' },
-                        { text: 'Amount', bold: true, alignment: 'center' },
+                        { text: 'Rate', bold: true, color: '#ffffff', fillColor: NAVY, alignment: 'center' },
+                        { text: 'Amount', bold: true, color: '#ffffff', fillColor: NAVY, alignment: 'center' },
+                        { text: 'Rate', bold: true, color: '#ffffff', fillColor: NAVY, alignment: 'center' },
+                        { text: 'Amount', bold: true, color: '#ffffff', fillColor: NAVY, alignment: 'center' },
                         {}
                       ],
                       [
@@ -303,25 +364,52 @@ export async function GET(request: Request, { params }: { params: { id: string }
                 {
                   columns: [
                     {
-                      width: '50%',
+                      width: showUpiQr ? '38%' : '50%',
                       stack: [
-                        { text: 'Declaration', bold: true, decoration: 'underline', margin: [0, 0, 0, 2] },
+                        { text: 'Declaration', bold: true, decoration: 'underline', color: NAVY, margin: [0, 0, 0, 2] },
                         { text: 'We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.', fontSize: 7, color: '#333' },
-                        ...(company.termsAndConditions ? [{ text: `Terms: ${company.termsAndConditions}`, fontSize: 7, color: '#333', margin: [0, 3, 0, 0] }] : [])
+                        ...(company.termsAndConditions ? [{ text: `Terms: ${company.termsAndConditions}`, fontSize: 7, color: '#333', margin: [0, 3, 0, 0] }] : []),
+                        { text: `Paid: ₹${(inv.paidAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}  ·  Balance Due: ₹${(inv.balanceAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`, bold: true, fontSize: 7.5, color: NAVY, margin: [0, 5, 0, 0] }
                       ],
-                      margin: [2, 2, 2, 2]
+                      margin: [2, 2, 6, 2]
                     },
                     {
-                      width: '50%',
+                      width: showUpiQr ? '34%' : '50%',
                       stack: [
-                        { text: "Company's Bank Details", bold: true, margin: [0, 0, 0, 2] },
-                        { text: `A/c Holder's Name : ${company.accountHolderName || company.companyName}`, bold: true },
-                        { text: `Bank Name : ${company.bankName || '—'}`, bold: true },
-                        { text: `A/c No. : ${company.accountNumber || '—'}`, bold: true },
-                        { text: `Branch & IFSC: ${company.bankBranch || '—'} & ${company.ifscCode || '—'}`, bold: true }
+                        { text: "Company's Bank Details", bold: true, color: NAVY, margin: [0, 0, 0, 3] },
+                        {
+                          table: {
+                            widths: ['auto', '*'],
+                            body: [
+                              ['A/c Holder', company.accountHolderName || company.companyName],
+                              ['Bank', company.bankName || '—'],
+                              ['A/c No.', company.accountNumber || '—'],
+                              ['Branch', company.bankBranch || '—'],
+                              ['IFSC', company.ifscCode || '—'],
+                              ...(company.upiId ? [['UPI ID', company.upiId]] : []),
+                            ].map(([label, value]: any) => [
+                              { text: label, fontSize: 7.5, color: '#64748b', margin: [0, 1.5, 6, 1.5] },
+                              { text: value, fontSize: 7.5, bold: true, alignment: 'right', margin: [0, 1.5, 0, 1.5] },
+                            ])
+                          },
+                          layout: {
+                            hLineWidth: (i: number, node: any) => (i === 0 || i === node.table.body.length ? 0 : 0.4),
+                            vLineWidth: () => 0,
+                            hLineColor: () => '#e2e8f0'
+                          }
+                        }
+                      ],
+                      margin: [2, 2, 6, 2]
+                    },
+                    ...(showUpiQr ? [{
+                      width: '28%',
+                      stack: [
+                        { qr: upiUri, fit: 92, alignment: 'center', foreground: NAVY, background: '#ffffff' },
+                        { text: `SCAN & PAY ₹${payable.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`, bold: true, fontSize: 7.5, color: NAVY, alignment: 'center', margin: [0, 3, 0, 1] },
+                        { text: `${company.upiId}\nGPay / PhonePe / Paytm`, fontSize: 6.5, color: '#64748b', alignment: 'center' }
                       ],
                       margin: [2, 2, 2, 2]
-                    }
+                    }] : [])
                   ]
                 }
               ],
@@ -337,7 +425,28 @@ export async function GET(request: Request, { params }: { params: { id: string }
                       width: '50%',
                       stack: [
                         { text: `for ${company.companyName}`, bold: true, alignment: 'right' },
-                        { text: company.authorizedSignatory ? `${company.authorizedSignatory} · Authorised Signatory` : 'Authorised Signatory', alignment: 'right', margin: [0, 25, 0, 0] }
+                        {
+                          table: {
+                            widths: ['auto'],
+                            body: [[{
+                              stack: [
+                                { text: stamp.label, bold: true, fontSize: 12, color: stamp.color, alignment: 'center' },
+                                ...(stamp.sub ? [{ text: stamp.sub, bold: true, fontSize: 6.5, color: stamp.color, alignment: 'center' }] : [])
+                              ],
+                              margin: [8, 3, 8, 3]
+                            }]]
+                          },
+                          layout: {
+                            hLineWidth: () => 1.6,
+                            vLineWidth: () => 1.6,
+                            hLineColor: () => stamp.color,
+                            vLineColor: () => stamp.color
+                          },
+                          alignment: 'right',
+                          margin: [0, 4, 70, 2]
+                        },
+                        ...(signatureImage ? [{ image: signatureImage, fit: [130, 44], alignment: 'right', margin: [0, 0, 0, 1] }] : [{ text: '', margin: [0, 18, 0, 0] }]),
+                        { text: company.authorizedSignatory ? `${company.authorizedSignatory} · Authorised Signatory` : 'Authorised Signatory', alignment: 'right' }
                       ],
                       margin: [2, 2, 2, 2]
                     }
@@ -353,7 +462,6 @@ export async function GET(request: Request, { params }: { params: { id: string }
             vLineColor: () => '#000000'
           }
         },
-        { text: `SUBJECT TO ${(company.city || 'LOCAL').toUpperCase()} JURISDICTION`, alignment: 'center', bold: true, fontSize: 7.5, margin: [0, 4, 0, 0] }
       ]
     };
 
