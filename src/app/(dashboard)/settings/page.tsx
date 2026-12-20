@@ -7,6 +7,18 @@ import { Button } from '@/components/ui/button';
 import { indianStates } from '@/lib/utils';
 import { fileToResizedDataUrl } from '@/lib/image-upload';
 import { DEFAULT_LOGO_DATA_URL } from '@/lib/default-logo';
+import { Trash2 } from 'lucide-react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 import toast from 'react-hot-toast';
 // Note: assuming basic form elements available or using standard HTML inputs for simplicity if UI lib isn't fully set up
 
@@ -143,7 +155,111 @@ export default function SettingsPage() {
       <SignatureCard />
 
       <ChangePasswordCard />
+
+      <ResetAllDataCard />
     </div>
+  );
+}
+
+function ResetAllDataCard() {
+  const [open, setOpen] = useState(false);
+  const [confirmText, setConfirmText] = useState('');
+  const [resetting, setResetting] = useState(false);
+
+  const handleReset = async () => {
+    if (confirmText !== 'DELETE') return;
+    setResetting(true);
+    try {
+      const res = await fetch('/api/admin/reset-all-data', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ confirm: 'DELETE' }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok) {
+        toast.success(
+          `All data reset. ${data?.invoicesDeleted ?? 0} invoices, ${data?.purchasesDeleted ?? 0} purchases, ${data?.productsDeleted ?? 0} products deleted. Clean start ready.`
+        );
+        setOpen(false);
+        setConfirmText('');
+      } else {
+        toast.error(data?.error || 'Failed to reset data');
+      }
+    } catch {
+      toast.error('Could not reach the server. Check your connection and try again.');
+    } finally {
+      setResetting(false);
+    }
+  };
+
+  return (
+    <Card className="border-red-200">
+      <CardHeader>
+        <CardTitle className="text-red-600">Reset All Data</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <p className="text-sm text-slate-600">
+          Client ki iche mundu test data motham clear cheyyadaniki. Invoices,
+          purchases, payments, returns, expenses, stock and products anni
+          delete avuthayi. Settings, users, suppliers, categories and
+          customers untayi, invoice number malli 0001 nunchi start avuthundi.
+        </p>
+        <AlertDialog
+          open={open}
+          onOpenChange={(next) => {
+            setOpen(next);
+            if (!next) setConfirmText('');
+          }}
+        >
+          <AlertDialogTrigger asChild>
+            <Button
+              variant="outline"
+              className="flex items-center gap-2 border-red-300 text-red-600 hover:bg-red-50 hover:text-red-700"
+            >
+              <Trash2 className="h-4 w-4" /> Reset All Data
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Reset all data?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This permanently deletes every invoice, purchase, payment,
+                return, expense, stock movement and product. Company
+                settings, users, suppliers, categories and customers are
+                kept, and the invoice number starts again from the beginning.
+                This cannot be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <div>
+              <label htmlFor="resetAllConfirm" className="text-sm font-medium">
+                Type DELETE to confirm
+              </label>
+              <input
+                id="resetAllConfirm"
+                value={confirmText}
+                onChange={(e) => setConfirmText(e.target.value)}
+                placeholder="DELETE"
+                autoComplete="off"
+                className={passwordInputClass}
+              />
+            </div>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={resetting}>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                disabled={confirmText !== 'DELETE' || resetting}
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleReset();
+                }}
+                className="bg-red-600 text-white hover:bg-red-700"
+              >
+                {resetting ? 'Resetting...' : 'Reset All Data'}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </CardContent>
+    </Card>
   );
 }
 
