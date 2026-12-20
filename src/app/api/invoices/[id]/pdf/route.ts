@@ -4,6 +4,8 @@ import pdfmake from 'pdfmake/build/pdfmake';
 import pdfFonts from 'pdfmake/build/vfs_fonts';
 import { format } from 'date-fns';
 import { ToWords } from 'to-words';
+import fs from 'fs';
+import path from 'path';
 
 const toWords = new ToWords();
 
@@ -126,6 +128,20 @@ export async function GET(request: Request, { params }: { params: { id: string }
       { text: `₹ ${inv.grandTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, bold: true, alignment: 'right' }
     ]);
 
+    // Company logo: uploaded data URL from Settings, else the default
+    // public/logo.jpg embedded as a data URL for pdfmake.
+    let logoImage = '';
+    if (/^data:image\/(png|jpeg);base64,/.test(company.logoUrl || '')) {
+      logoImage = company.logoUrl;
+    } else {
+      try {
+        const logoPath = path.join(process.cwd(), 'public', 'logo.jpg');
+        logoImage = 'data:image/jpeg;base64,' + fs.readFileSync(logoPath).toString('base64');
+      } catch {
+        logoImage = '';
+      }
+    }
+
     const docDefinition: any = {
       pageSize: 'A4',
       pageMargins: [20, 20, 20, 20],
@@ -144,6 +160,9 @@ export async function GET(request: Request, { params }: { params: { id: string }
                       [
                         {
                           stack: [
+                            ...(logoImage
+                              ? [{ image: logoImage, fit: [64, 48], margin: [0, 0, 0, 4] }]
+                              : []),
                             { text: company.companyName, bold: true, fontSize: 10 },
                             { text: company.shopAddress || 'Address not set in Settings' },
                             { text: [company.city, company.pincode].filter(Boolean).join(' - ') || '—' },

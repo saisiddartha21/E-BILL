@@ -138,6 +138,8 @@ export default function InvoiceDetailPage() {
 
               {/* Seller / Company Details */}
               <div className="p-2 border-b border-black leading-snug">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={company.logoUrl || '/logo.jpg'} alt="Company logo" className="mb-1 h-14 w-14 object-contain" />
                 <h2 className="font-bold text-sm uppercase tracking-tight">{company.companyName}</h2>
                 <p>{company.shopAddress || 'Address not set in Settings'}</p>
                 <p>{[company.city, company.pincode].filter(Boolean).join(' - ') || '—'}</p>

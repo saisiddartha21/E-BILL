@@ -14,7 +14,8 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-blue-400/20 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-40 -left-24 h-96 w-96 rounded-full bg-amber-400/15 blur-3xl" />
         <div className="relative flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 text-lg font-extrabold ring-1 ring-white/25">SV</div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.jpg" alt="Sri Vaishnavi Traders logo" className="h-12 w-12 rounded-2xl bg-white object-contain ring-1 ring-white/25" />
           <div>
             <p className="text-base font-extrabold tracking-wide">SRI VAISHNAVI</p>
             <p className="text-[10px] font-bold uppercase tracking-[0.32em] text-amber-300">Traders</p>

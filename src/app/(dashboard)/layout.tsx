@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-type User = { id: string; name: string; role: string };
+type User = { id: string; name: string; role: string; username?: string; avatarUrl?: string };
 
 const NAV: { section: string; items: { name: string; href: string; icon: any }[] }[] = [
   { section: "Overview", items: [
@@ -42,6 +42,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [companyLogo, setCompanyLogo] = useState("/logo.jpg");
   const pathname = usePathname();
 
   useEffect(() => {
@@ -78,7 +79,21 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       }
     };
     fetchUser();
-    return () => { cancelled = true; };
+    const fetchLogo = () => {
+      fetch("/api/settings", { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => { if (!cancelled) setCompanyLogo(data?.logoUrl || "/logo.jpg"); })
+        .catch(() => {});
+    };
+    fetchLogo();
+    const refreshUser = () => { fetchUser(); };
+    window.addEventListener("profile-updated", refreshUser);
+    window.addEventListener("company-logo-updated", fetchLogo);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("profile-updated", refreshUser);
+      window.removeEventListener("company-logo-updated", fetchLogo);
+    };
   }, []);
 
   const handleLogout = async () => {
@@ -98,7 +113,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     return (
       <div className="flex h-screen items-center justify-center">
         <div className="flex flex-col items-center gap-4">
-          <div className="brand-gradient flex h-14 w-14 items-center justify-center rounded-2xl text-lg font-extrabold text-white shadow-lg">SV</div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={companyLogo} alt="Company logo" className="h-14 w-14 rounded-2xl bg-white object-contain shadow-lg" />
           <div className="h-1.5 w-32 overflow-hidden rounded-full bg-slate-200">
             <div className="h-full w-1/2 animate-pulse rounded-full bg-blue-700" />
           </div>
@@ -111,7 +127,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     return (
       <div className="flex h-screen items-center justify-center p-4">
         <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-lg">
-          <div className="brand-gradient mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl text-lg font-extrabold text-white">SV</div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={companyLogo} alt="Company logo" className="mx-auto mb-4 h-14 w-14 rounded-2xl bg-white object-contain" />
           <h1 className="text-base font-bold text-slate-900">Could not load your session</h1>
           <p className="mt-2 text-sm text-slate-500">{authError}</p>
           <div className="mt-5 flex gap-2">
@@ -142,7 +159,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       )}>
         <div className="flex items-center justify-between px-5 pb-5 pt-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 text-base font-extrabold ring-1 ring-white/25 backdrop-blur">SV</div>
+            {companyLogo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={companyLogo} alt="Company logo" className="h-11 w-11 rounded-xl bg-white object-contain p-0.5 ring-1 ring-white/25" />
+            ) : (
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 text-base font-extrabold ring-1 ring-white/25 backdrop-blur">SV</div>
+            )}
             <div>
               <span className="block text-[15px] font-extrabold leading-tight tracking-wide">SRI VAISHNAVI</span>
               <span className="block text-[10px] font-bold uppercase tracking-[0.32em] text-amber-300">Traders</span>
@@ -182,9 +204,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <div className="m-3 rounded-2xl bg-white/[.07] p-3 ring-1 ring-white/10">
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2.5">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-400 text-sm font-extrabold text-blue-950">
-                {user.name.charAt(0).toUpperCase()}
-              </div>
+              {user.avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={user.avatarUrl} alt={user.name} className="h-9 w-9 shrink-0 rounded-full object-cover ring-2 ring-amber-400/70" />
+              ) : (
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-400 text-sm font-extrabold text-blue-950">
+                  {user.name.charAt(0).toUpperCase()}
+                </div>
+              )}
               <div className="min-w-0">
                 <p className="truncate text-[13px] font-bold">{user.name}</p>
                 <p className="text-[11px] font-medium uppercase tracking-wider text-white/55">{user.role}</p>
@@ -211,8 +238,18 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <span className="hidden items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 md:inline-flex">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" /> {user.name} · {user.role}
+            {companyLogo && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={companyLogo} alt="Company logo" className="hidden h-9 w-9 rounded-lg border border-slate-200 bg-white object-contain p-0.5 sm:block" />
+            )}
+            <span className="hidden items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 py-1 pl-1 pr-3 text-xs font-semibold text-emerald-700 md:inline-flex">
+              {user.avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={user.avatarUrl} alt={user.name} className="h-6 w-6 rounded-full object-cover" />
+              ) : (
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-[11px] font-extrabold text-white">{user.name.charAt(0).toUpperCase()}</span>
+              )}
+              {user.name} · {user.role}
             </span>
             <Link href="/invoices/new"
               className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-b from-blue-700 to-blue-800 px-4 py-2.5 text-[13px] font-semibold text-white shadow-[0_8px_20px_-8px_rgba(29,78,216,.55)] transition hover:from-blue-600 hover:to-blue-800 active:scale-[.98]">

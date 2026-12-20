@@ -66,7 +66,8 @@ export default function LoginPage() {
       <Card className="w-full rounded-3xl p-2">
         <CardHeader className="space-y-2 pb-2 pt-7 text-center">
           <div className="mx-auto mb-1 flex justify-center lg:hidden">
-            <div className="brand-gradient flex h-16 w-16 items-center justify-center rounded-2xl text-xl font-extrabold text-white shadow-lg">SV</div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo.jpg" alt="Sri Vaishnavi Traders logo" className="h-16 w-16 rounded-2xl bg-white object-contain shadow-lg" />
           </div>
           <CardTitle className="text-2xl font-extrabold tracking-tight text-slate-900">Welcome back</CardTitle>
           <CardDescription className="text-sm text-slate-500">

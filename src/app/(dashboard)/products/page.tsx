@@ -10,6 +10,17 @@ import { Card } from "@/components/ui/card";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { formatCurrency } from "@/lib/utils";
 import toast from "react-hot-toast";
 
@@ -83,6 +94,37 @@ export default function ProductsPage() {
     }
   };
 
+  const [resetOpen, setResetOpen] = useState(false);
+  const [resetConfirmText, setResetConfirmText] = useState("");
+  const [resetting, setResetting] = useState(false);
+
+  const handleResetAll = async () => {
+    if (resetConfirmText !== "DELETE") return;
+    setResetting(true);
+    try {
+      const res = await fetch("/api/products/reset-all", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirm: "DELETE" }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok) {
+        toast.success(`All products deleted (${data?.productsDeleted ?? 0}). Stock cleared.`);
+        setResetOpen(false);
+        setResetConfirmText("");
+        setPage(1);
+        setSearch("");
+        fetchProducts();
+      } else {
+        toast.error(data?.error || "Failed to delete all products");
+      }
+    } catch {
+      toast.error("Could not reach the server. Check your connection and try again.");
+    } finally {
+      setResetting(false);
+    }
+  };
+
   const handleDelete = async (id: string) => {
     if (!confirm("Are you sure you want to delete this product?")) return;
     try {
@@ -106,7 +148,57 @@ export default function ProductsPage() {
           <Package className="w-6 h-6" /> Products
         </h1>
         {isAdmin && (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <AlertDialog
+              open={resetOpen}
+              onOpenChange={(open) => {
+                setResetOpen(open);
+                if (!open) setResetConfirmText("");
+              }}
+            >
+              <AlertDialogTrigger asChild>
+                <Button variant="outline" className="flex items-center gap-2 border-red-300 text-red-600 hover:bg-red-50 hover:text-red-700">
+                  <Trash2 className="w-4 h-4" /> Reset All Products
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Delete all products?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This permanently deletes every product and clears all stock
+                    (including example products added from a PDF). Purchase and
+                    return item lines for these products are also removed.
+                    Sales invoices are kept. This cannot be undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <div>
+                  <label htmlFor="resetConfirm" className="text-sm font-medium">
+                    Type DELETE to confirm
+                  </label>
+                  <Input
+                    id="resetConfirm"
+                    value={resetConfirmText}
+                    onChange={(e) => setResetConfirmText(e.target.value)}
+                    placeholder="DELETE"
+                    autoComplete="off"
+                    className="mt-1.5"
+                  />
+                </div>
+                <AlertDialogFooter>
+                  <AlertDialogCancel disabled={resetting}>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    disabled={resetConfirmText !== "DELETE" || resetting}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      handleResetAll();
+                    }}
+                    className="bg-red-600 text-white hover:bg-red-700"
+                  >
+                    {resetting ? "Deleting..." : "Delete All Products"}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
             <Button asChild variant="outline"><Link href="/products/categories">Categories</Link></Button>
             <Button asChild className="flex items-center gap-2"><Link href="/products/new">
                 <Plus className="w-4 h-4" /> Add Product

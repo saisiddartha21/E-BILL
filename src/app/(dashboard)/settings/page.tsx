@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { indianStates } from '@/lib/utils';
+import { fileToResizedDataUrl } from '@/lib/image-upload';
 import toast from 'react-hot-toast';
 // Note: assuming basic form elements available or using standard HTML inputs for simplicity if UI lib isn't fully set up
 
@@ -132,6 +133,333 @@ export default function SettingsPage() {
           <Button type="submit" size="lg">Save Settings</Button>
         </div>
       </form>
+
+      <ProfileCard />
+
+      <CompanyLogoCard />
+
+      <ChangePasswordCard />
     </div>
+  );
+}
+
+const passwordInputClass =
+  'mt-1.5 flex h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-base text-slate-950 shadow-[inset_0_1px_2px_rgba(15,23,42,.04)] transition placeholder:text-slate-400 hover:border-slate-400 focus:border-blue-600 focus:outline-none focus:ring-4 focus:ring-blue-600/15';
+
+function ChangePasswordCard() {
+  const [username, setUsername] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [changing, setChanging] = useState(false);
+
+  useEffect(() => {
+    fetch('/api/auth/me', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.user?.username) setUsername(data.user.username);
+      })
+      .catch(() => {});
+  }, []);
+
+  const onChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword.length < 8) {
+      toast.error('New password must be at least 8 characters');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      toast.error('New password and confirmation do not match');
+      return;
+    }
+    if (newPassword === currentPassword) {
+      toast.error('New password must be different from the current password');
+      return;
+    }
+
+    setChanging(true);
+    try {
+      const res = await fetch('/api/auth/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ currentPassword, newPassword, confirmPassword }),
+      });
+      const result = await res.json().catch(() => null);
+      if (res.ok) {
+        setCurrentPassword('');
+        setNewPassword('');
+        setConfirmPassword('');
+        toast.success('Password changed successfully');
+      } else {
+        toast.error(result?.error || 'Could not change password. Please try again.');
+      }
+    } catch {
+      toast.error('Could not reach the server. Check your connection and try again.');
+    } finally {
+      setChanging(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Change Password</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <p className="mb-4 text-sm text-slate-500">
+          {username ? <>Logged in as <span className="font-medium text-slate-700">{username}</span>. </> : null}
+          Enter your current password and choose a new one (minimum 8 characters).
+        </p>
+        <form onSubmit={onChangePassword} className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div>
+            <label htmlFor="currentPassword" className="field-label">Current Password</label>
+            <input
+              id="currentPassword"
+              type="password"
+              autoComplete="current-password"
+              required
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              className={passwordInputClass}
+            />
+          </div>
+          <div>
+            <label htmlFor="newPassword" className="field-label">New Password</label>
+            <input
+              id="newPassword"
+              type="password"
+              autoComplete="new-password"
+              required
+              minLength={8}
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              className={passwordInputClass}
+            />
+          </div>
+          <div>
+            <label htmlFor="confirmPassword" className="field-label">Confirm New Password</label>
+            <input
+              id="confirmPassword"
+              type="password"
+              autoComplete="new-password"
+              required
+              minLength={8}
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              className={passwordInputClass}
+            />
+          </div>
+          <div className="flex justify-end md:col-span-3">
+            <Button type="submit" size="lg" disabled={changing}>
+              {changing ? 'Changing...' : 'Change Password'}
+            </Button>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+function ProfileCard() {
+  const [name, setName] = useState('');
+  const [username, setUsername] = useState('');
+  const [role, setRole] = useState('');
+  const [avatarUrl, setAvatarUrl] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    fetch('/api/auth/profile', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.user) {
+          setName(data.user.name || '');
+          setUsername(data.user.username || '');
+          setRole(data.user.role || '');
+          setAvatarUrl(data.user.avatarUrl || '');
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const onPickPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      setAvatarUrl(await fileToResizedDataUrl(file, 512));
+    } catch (err: any) {
+      toast.error(err?.message || 'Could not read that image');
+    }
+  };
+
+  const onSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) {
+      toast.error('Name is required');
+      return;
+    }
+    setSaving(true);
+    try {
+      const res = await fetch('/api/auth/profile', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: name.trim(), avatarUrl }),
+      });
+      const result = await res.json().catch(() => null);
+      if (res.ok) {
+        if (result?.user) {
+          setName(result.user.name);
+          setAvatarUrl(result.user.avatarUrl || '');
+        }
+        window.dispatchEvent(new Event('profile-updated'));
+        toast.success('Profile saved');
+      } else {
+        toast.error(result?.error || 'Could not save profile. Please try again.');
+      }
+    } catch {
+      toast.error('Could not reach the server. Check your connection and try again.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>My Profile</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={onSaveProfile} className="flex flex-col gap-5 sm:flex-row sm:items-start">
+          <div className="flex flex-col items-center gap-2">
+            {avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={avatarUrl} alt="Profile picture" className="h-24 w-24 rounded-full object-cover ring-4 ring-blue-100" />
+            ) : (
+              <div className="flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-blue-700 to-blue-900 text-3xl font-extrabold text-white ring-4 ring-blue-100">
+                {(name || username || '?').charAt(0).toUpperCase()}
+              </div>
+            )}
+            <label className="cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
+              Upload Photo
+              <input type="file" accept="image/*" className="hidden" onChange={onPickPhoto} />
+            </label>
+            {avatarUrl && (
+              <button type="button" onClick={() => setAvatarUrl('')} className="text-xs font-medium text-red-600 hover:underline">
+                Remove photo
+              </button>
+            )}
+          </div>
+          <div className="grid flex-1 grid-cols-1 gap-4 md:grid-cols-2">
+            <div>
+              <label htmlFor="profileName" className="field-label">Display Name</label>
+              <input
+                id="profileName"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                maxLength={80}
+                required
+                className={passwordInputClass}
+              />
+            </div>
+            <div>
+              <label htmlFor="profileUsername" className="field-label">Username</label>
+              <input id="profileUsername" value={username} disabled className={`${passwordInputClass} bg-slate-50 text-slate-500`} />
+            </div>
+            <div>
+              <label htmlFor="profileRole" className="field-label">Role</label>
+              <input id="profileRole" value={role} disabled className={`${passwordInputClass} bg-slate-50 text-slate-500`} />
+            </div>
+            <div className="flex items-end justify-end">
+              <Button type="submit" size="lg" disabled={saving}>
+                {saving ? 'Saving...' : 'Save Profile'}
+              </Button>
+            </div>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+function CompanyLogoCard() {
+  const [logoUrl, setLogoUrl] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    fetch('/api/settings', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.logoUrl) setLogoUrl(data.logoUrl);
+      })
+      .catch(() => {});
+  }, []);
+
+  const onPickLogo = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      setLogoUrl(await fileToResizedDataUrl(file, 512));
+    } catch (err: any) {
+      toast.error(err?.message || 'Could not read that image');
+    }
+  };
+
+  const onSaveLogo = async () => {
+    setSaving(true);
+    try {
+      const res = await fetch('/api/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ logoUrl }),
+      });
+      const result = await res.json().catch(() => null);
+      if (res.ok) {
+        window.dispatchEvent(new Event('company-logo-updated'));
+        toast.success(logoUrl ? 'Company logo saved' : 'Company logo removed');
+      } else {
+        toast.error(result?.error || 'Could not save logo. Please try again.');
+      }
+    } catch {
+      toast.error('Could not reach the server. Check your connection and try again.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Company Logo</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <p className="mb-4 text-sm text-slate-500">
+          Shown in the site header/sidebar and on printed invoices and invoice PDFs.
+          A square PNG with transparent background looks best.
+        </p>
+        <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+          {logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={logoUrl} alt="Company logo" className="h-24 w-24 rounded-2xl border border-slate-200 bg-white object-contain p-2 shadow-sm" />
+          ) : (
+            <img src="/logo.jpg" alt="Default company logo" className="h-24 w-24 rounded-2xl border border-slate-200 bg-white object-contain p-2 shadow-sm" />
+          )}
+          <div className="flex flex-col items-start gap-2">
+            <label className="cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
+              Upload Logo
+              <input type="file" accept="image/*" className="hidden" onChange={onPickLogo} />
+            </label>
+            {logoUrl && (
+              <button type="button" onClick={() => setLogoUrl('')} className="text-xs font-medium text-red-600 hover:underline">
+                Remove logo
+              </button>
+            )}
+            <Button type="button" size="lg" disabled={saving} onClick={onSaveLogo}>
+              {saving ? 'Saving...' : 'Save Logo'}
+            </Button>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
   );
 }

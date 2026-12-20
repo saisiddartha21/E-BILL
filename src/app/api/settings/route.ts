@@ -3,6 +3,7 @@ import prisma from '@/lib/db';
 export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
 import { logAudit } from '@/lib/audit';
+import { isValidImageDataUrl } from '@/lib/avatar';
 
 export async function GET(req: NextRequest) {
   try {
@@ -36,6 +37,9 @@ async function saveSettings(req: NextRequest) {
     // No blocking validation: save exactly what was typed (trimmed only),
     // however it was typed. Best-effort tidy for codes that print on
     // invoices — uppercase GSTIN/IFSC, never reject.
+    if (parsed.logoUrl !== undefined && !isValidImageDataUrl(parsed.logoUrl)) {
+      return NextResponse.json({ error: 'Company logo must be a PNG, JPG or WebP image under the size limit' }, { status: 400 });
+    }
     if (parsed.gstin) parsed.gstin = parsed.gstin.replace(/\s+/g, '').toUpperCase();
     if (parsed.ifscCode) parsed.ifscCode = parsed.ifscCode.replace(/\s+/g, '').toUpperCase();
 

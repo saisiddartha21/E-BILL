@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { verifyToken } from '@/lib/auth';
 import prisma from '@/lib/db';
+import { getAvatarUrl } from '@/lib/avatar';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,7 +44,8 @@ export async function GET() {
 
     if (!user || !user.isActive) return unauthorized();
 
-    return NextResponse.json({ user });
+    const avatarUrl = await getAvatarUrl(user.id);
+    return NextResponse.json({ user: { ...user, avatarUrl } });
   } catch (error) {
     // DB unreachable (e.g. Turso env wrong): 500, cookie kept. The layout
     // shows a stable error screen for 5xx instead of redirecting to
