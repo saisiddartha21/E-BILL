@@ -29,35 +29,52 @@ export default function SettingsPage() {
   }, [reset]);
 
   const onSubmit = async (data: any) => {
-    const { id, createdAt, updatedAt, ...payload } = data;
-    // Validate details that print on invoices
-    if (payload.gstin && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(String(payload.gstin).trim().toUpperCase()))
-      return toast.error('Enter a valid 15-character GSTIN');
-    if (payload.ifscCode && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(String(payload.ifscCode).trim().toUpperCase()))
-      return toast.error('Enter a valid IFSC code (e.g. SBIN0123456)');
-    if (payload.pincode && !/^[1-9][0-9]{5}$/.test(String(payload.pincode).trim()))
-      return toast.error('Enter a valid 6-digit pincode');
-    if (payload.mobileNumber && !/^[6-9][0-9]{9}$/.test(String(payload.mobileNumber).replace(/\s/g, '')))
-      return toast.error('Enter a valid 10-digit mobile number');
+    const { id, createdAt, updatedAt, currentInvoiceNo, ...payload } = data;
+    // Normalize first: accept +91/0 mobile prefix, spaces/dashes, lowercase GSTIN/IFSC.
+    const normalizeMobile = (v: any) => {
+      let d = String(v ?? '').replace(/\D/g, '');
+      if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
+      if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
+      return d;
+    };
+    if (payload.mobileNumber) payload.mobileNumber = normalizeMobile(payload.mobileNumber);
+    if (payload.alternateMobile) payload.alternateMobile = normalizeMobile(payload.alternateMobile);
+    if (payload.gstin) payload.gstin = String(payload.gstin).replace(/[\s-]/g, '').toUpperCase();
+    if (payload.ifscCode) payload.ifscCode = String(payload.ifscCode).replace(/[\s-]/g, '').toUpperCase();
+    if (payload.pincode) payload.pincode = String(payload.pincode).replace(/\D/g, '');
+    if (payload.accountNumber) payload.accountNumber = String(payload.accountNumber).replace(/[\s-]/g, '');
+    // Validate details that print on invoices (blank is allowed)
+    if (payload.gstin && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(payload.gstin))
+      return toast.error('GSTIN is not valid. Enter the 15-character GSTIN, or leave it blank.');
+    if (payload.ifscCode && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(payload.ifscCode))
+      return toast.error('IFSC code is not valid (e.g. SBIN0123456), or leave it blank.');
+    if (payload.pincode && !/^[1-9][0-9]{5}$/.test(payload.pincode))
+      return toast.error('Pincode must be 6 digits, or leave it blank.');
+    if (payload.mobileNumber && !/^[6-9][0-9]{9}$/.test(payload.mobileNumber))
+      return toast.error('Mobile number must be a valid 10-digit number, or leave it blank.');
     if (payload.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(payload.email).trim()))
-      return toast.error('Enter a valid email address');
-    if (payload.gstin) payload.gstin = String(payload.gstin).trim().toUpperCase();
-    if (payload.ifscCode) payload.ifscCode = String(payload.ifscCode).trim().toUpperCase();
+      return toast.error('Email address is not valid, or leave it blank.');
 
     // Ensure numeric fields are parsed correctly
-    if (payload.startingInvoiceNo !== undefined) {
-      payload.startingInvoiceNo = parseInt(payload.startingInvoiceNo, 10);
-    }
+    const startingNo = parseInt(payload.startingInvoiceNo, 10);
+    if (!Number.isNaN(startingNo) && startingNo > 0) payload.startingInvoiceNo = startingNo;
+    else delete payload.startingInvoiceNo;
 
-    const res = await fetch('/api/settings', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-    if (res.ok) {
-      toast.success('Settings saved successfully');
-    } else {
-      toast.error('Failed to save settings. Please check the details and try again.');
+    try {
+      const res = await fetch('/api/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const result = await res.json().catch(() => null);
+      if (res.ok) {
+        if (result) reset(result);
+        toast.success('Settings saved successfully');
+      } else {
+        toast.error(result?.error || 'Failed to save settings. Please check the details and try again.');
+      }
+    } catch {
+      toast.error('Could not reach the server. Check your connection and try again.');
     }
   };
 
