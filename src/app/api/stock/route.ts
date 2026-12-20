@@ -33,7 +33,8 @@ export async function GET(request: Request) {
 
     const products = await prisma.product.findMany({
       where: whereClause,
-      include: { category: true }
+      include: { category: true },
+      orderBy: { updatedAt: 'desc' }
     });
 
     const filtered = lowStock

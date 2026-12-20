@@ -28,7 +28,7 @@ export default function NewPurchasePage() {
 
   useEffect(() => {
     fetch('/api/suppliers?limit=100').then(r => r.json()).then(data => setSuppliers(withDefaultParties(data.data || data.suppliers || [])));
-    fetch('/api/products').then(r => r.json()).then(data => setProducts(data.products || data));
+    fetch('/api/products?limit=1000&sort=createdAt', { cache: 'no-store' }).then(r => r.json()).then(data => setProducts(data.products || data));
   }, []);
 
   const addItem = () => {
@@ -114,8 +114,9 @@ export default function NewPurchasePage() {
       });
       
       if (res.ok) {
-        toast.success("Purchase created successfully");
-        router.push('/purchases');
+        const saved = await res.json().catch(() => ({}));
+        toast.success(`Purchase saved — ${saved.items?.length || formData.items.length} product(s) added to stock`);
+        router.push('/stock');
       } else {
         const err = await res.json();
         toast.error(err.error || "Failed to create purchase");

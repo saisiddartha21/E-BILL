@@ -23,7 +23,7 @@ export default function StockPage() {
   const fetchStock = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/stock?search=${encodeURIComponent(search)}`);
+      const res = await fetch(`/api/stock?search=${encodeURIComponent(search)}`, { cache: 'no-store' });
       const data = await res.json();
       if (!res.ok || !Array.isArray(data)) throw new Error(data?.error || 'Failed to load stock');
       setProducts(data);
@@ -33,7 +33,7 @@ export default function StockPage() {
 
   const fetchMovements = async () => {
     try {
-      const res = await fetch('/api/stock?movements=true');
+      const res = await fetch('/api/stock?movements=true', { cache: 'no-store' });
       const data = await res.json();
       setMovements(Array.isArray(data) ? data : []);
     } catch { setMovements([]); }

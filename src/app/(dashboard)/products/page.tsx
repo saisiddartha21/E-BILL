@@ -65,11 +65,12 @@ export default function ProductsPage() {
         limit: "20",
         search: debouncedSearch,
         brand,
+        sort: "createdAt",
       });
       if (category !== "all") params.append("categoryId", category);
       if (lowStock) params.append("lowStock", "true");
 
-      const res = await fetch(`/api/products?${params.toString()}`);
+      const res = await fetch(`/api/products?${params.toString()}`, { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
         setProducts(data.products || []);

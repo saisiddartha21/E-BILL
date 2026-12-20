@@ -94,6 +94,7 @@ export async function POST(request: Request) {
               hsnCode: item.hsnCode || product.hsnCode,
               unit: item.unit || product.unit,
               supplierId: resolvedSupplierId,
+              isActive: true,
             },
           });
           Object.assign(product, updated);
