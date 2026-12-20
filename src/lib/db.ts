@@ -57,8 +57,16 @@ function bundledDbCandidates(): string[] {
   ];
 }
 
+// Env values pasted into a hosting console often arrive with surrounding
+// quotes or trailing whitespace/newlines; a token with a stray newline
+// makes every Turso query fail auth, which used to surface as a
+// blink/refresh loop on page open.
+function cleanEnv(value: string | undefined): string {
+  return (value || '').trim().replace(/^["']|["']$/g, '').trim();
+}
+
 function initializeDatabase(): string {
-  const envUrl = (process.env.DATABASE_URL || '').trim();
+  const envUrl = cleanEnv(process.env.DATABASE_URL);
 
   // 1. External database (postgres://, mysql://, libsql://, ...) — the
   //    permanent option, always honoured as-is.
@@ -126,10 +134,17 @@ function createPrismaClient(): PrismaClient {
   //                           DATABASE_AUTH_TOKEN=<token>
   // Data then survives every redeploy. Setup: PERMANENT_DATABASE.md
   if (/^(libsql|https?):\/\//.test(databaseUrl)) {
-    const libsql = createClient({
-      url: databaseUrl,
-      authToken: process.env.DATABASE_AUTH_TOKEN || process.env.TURSO_AUTH_TOKEN,
-    });
+    const authToken =
+      cleanEnv(process.env.DATABASE_AUTH_TOKEN) ||
+      cleanEnv(process.env.TURSO_AUTH_TOKEN) ||
+      undefined;
+    if (!authToken && databaseUrl.includes('turso.io')) {
+      console.error(
+        'DATABASE_URL is a Turso URL but DATABASE_AUTH_TOKEN is not set — ' +
+        'database queries will fail. Set it in the hosting env and redeploy.'
+      );
+    }
+    const libsql = createClient({ url: databaseUrl, authToken });
     const adapter = new PrismaLibSQL(libsql);
     return new PrismaClient({ adapter });
   }
@@ -141,6 +156,9 @@ function createPrismaClient(): PrismaClient {
 
 export const prisma = globalForPrisma.prisma ?? createPrismaClient();
 
-if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma;
+// Cache in production too: on serverless/Zoho the module can be evaluated
+// more than once per process, and each extra PrismaClient + libSQL client
+// is another connection pool competing for the same database.
+if (!globalForPrisma.prisma) globalForPrisma.prisma = prisma;
 
 export default prisma;

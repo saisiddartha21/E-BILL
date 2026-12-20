@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   LayoutDashboard, Receipt, FilePlus2, Users, Truck, Package, Warehouse,
   ShoppingCart, RotateCcw, RotateCw, CreditCard, FileCheck,
@@ -41,27 +41,49 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [user, setUser] = useState<User | null>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(null);
   const pathname = usePathname();
-  const router = useRouter();
 
   useEffect(() => {
+    let cancelled = false;
     const fetchUser = async () => {
       try {
-        const res = await fetch("/api/auth/me");
-        if (!res.ok) { router.push("/login"); return; }
+        const res = await fetch("/api/auth/me", { cache: "no-store" });
+        if (cancelled) return;
+        if (res.status === 401 || res.status === 403) {
+          // Stale/invalid session (e.g. cookie from before the Turso DB
+          // switch). Clear it server-side, then do a full-page replace.
+          // A client router.push('/login') here looped: middleware saw
+          // the surviving cookie and bounced straight back to '/'.
+          try { await fetch("/api/auth/logout", { method: "POST" }); } catch {}
+          window.location.replace("/login");
+          return;
+        }
+        if (!res.ok) {
+          // DB/server error: stay put with a stable error screen.
+          // Redirecting to /login on 5xx is what made the site blink.
+          setAuthError("Server / database is not responding. Please retry in a moment.");
+          setIsLoading(false);
+          return;
+        }
         const data = await res.json();
+        if (cancelled) return;
         setUser(data.user);
+        setIsLoading(false);
       } catch (error) {
+        if (cancelled) return;
         console.error("Failed to fetch user", error);
-        router.push("/login");
-      } finally { setIsLoading(false); }
+        setAuthError("Network error. Please check your connection and retry.");
+        setIsLoading(false);
+      }
     };
     fetchUser();
-  }, [router]);
+    return () => { cancelled = true; };
+  }, []);
 
   const handleLogout = async () => {
-    try { await fetch("/api/auth/logout", { method: "POST" }); router.push("/login"); }
-    catch (error) { console.error("Logout failed", error); }
+    try { await fetch("/api/auth/logout", { method: "POST" }); } catch {}
+    window.location.replace("/login");
   };
 
   const sections = user?.role === "ADMIN"
@@ -81,6 +103,27 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <div className="h-full w-1/2 animate-pulse rounded-full bg-blue-700" />
           </div>
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Loading…</p>
+        </div>
+      </div>
+    );
+  }
+  if (authError) {
+    return (
+      <div className="flex h-screen items-center justify-center p-4">
+        <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-lg">
+          <div className="brand-gradient mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl text-lg font-extrabold text-white">SV</div>
+          <h1 className="text-base font-bold text-slate-900">Could not load your session</h1>
+          <p className="mt-2 text-sm text-slate-500">{authError}</p>
+          <div className="mt-5 flex gap-2">
+            <button onClick={() => window.location.reload()}
+              className="flex-1 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800">
+              Retry
+            </button>
+            <button onClick={handleLogout}
+              className="flex-1 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+              Go to Login
+            </button>
+          </div>
         </div>
       </div>
     );

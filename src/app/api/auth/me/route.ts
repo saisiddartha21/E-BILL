@@ -5,39 +5,53 @@ import prisma from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
 
+// A 401 must also clear the cookie. After switching databases (SQLite ->
+// Turso) the old JWT still verifies but its userId does not exist in the
+// new DB; without clearing, /login bounced back to '/' and the site
+// blinked in a redirect loop.
+function unauthorized() {
+  const response = NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  response.cookies.set('auth-token', '', {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    maxAge: 0,
+    expires: new Date(0),
+    path: '/',
+  });
+  return response;
+}
+
 export async function GET() {
+  const token = cookies().get('auth-token')?.value;
+  if (!token) return unauthorized();
+
+  const payload = await verifyToken(token);
+  if (!payload?.userId) return unauthorized();
+
   try {
-    const cookieStore = cookies();
-    const token = cookieStore.get('auth-token')?.value;
-
-    if (!token) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const payload = await verifyToken(token);
-    
-    if (!payload) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
     const user = await prisma.user.findUnique({
-      where: { id: payload.userId as string },
+      where: { id: payload.userId },
       select: {
         id: true,
         username: true,
         name: true,
         role: true,
         isActive: true,
-      }
+      },
     });
 
-    if (!user || !user.isActive) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    if (!user || !user.isActive) return unauthorized();
 
     return NextResponse.json({ user });
   } catch (error) {
+    // DB unreachable (e.g. Turso env wrong): 500, cookie kept. The layout
+    // shows a stable error screen for 5xx instead of redirecting to
+    // /login, so a DB outage can never become a blink/refresh loop.
     console.error('Auth check error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'Database unavailable. Please try again.' },
+      { status: 500 }
+    );
   }
 }

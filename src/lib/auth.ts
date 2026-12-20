@@ -2,7 +2,9 @@ import bcryptjs from 'bcryptjs';
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
 
-const secretKey = process.env.AUTH_SECRET || 'fallback-secret-for-development';
+// Must match middleware.ts exactly (trimmed), otherwise tokens signed here
+// fail verification there and /login <-> '/' loops.
+const secretKey = (process.env.AUTH_SECRET || 'fallback-secret-for-development').trim();
 const key = new TextEncoder().encode(secretKey);
 
 export async function hashPassword(password: string): Promise<string> {
