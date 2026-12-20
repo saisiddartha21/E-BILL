@@ -68,7 +68,7 @@ export async function POST(request: Request) {
         const sgst = +(orig.sgstAmount * ratio).toFixed(2);
         const igst = +(orig.igstAmount * ratio).toFixed(2);
         subtotal += qty * orig.rate; taxableAmount += taxable; cgstTotal += cgst; sgstTotal += sgst; igstTotal += igst;
-        return { productId: orig.productId, productName: orig.productName, quantity: qty, rate: orig.rate, taxableAmount: taxable, gstRate: orig.gstRate, cgstAmount: cgst, sgstAmount: sgst, igstAmount: igst, totalAmount: +(taxable+cgst+sgst+igst).toFixed(2) };
+        return { productId: orig.productId as string, productName: orig.productName, quantity: qty, rate: orig.rate, taxableAmount: taxable, gstRate: orig.gstRate, cgstAmount: cgst, sgstAmount: sgst, igstAmount: igst, totalAmount: +(taxable+cgst+sgst+igst).toFixed(2) };
       });
       if (!returnItemsData.length) throw new Error("Enter return quantity");
 
