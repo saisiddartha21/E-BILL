@@ -53,6 +53,7 @@ export async function DELETE(request: Request, { params }: { params: { id: strin
 
       // Revert Stock
       for (const item of invoice.items) {
+        if (!item.productId) continue;
         const product = await tx.product.findUnique({ where: { id: item.productId } });
         if (product) {
           await tx.product.update({
