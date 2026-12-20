@@ -3,7 +3,8 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search, Plus, Filter, Edit, Trash2, AlertTriangle, Package } from "lucide-react";
+import { Search, Plus, Filter, Edit, Trash2, AlertTriangle, Package, Barcode, Printer } from "lucide-react";
+import { printBarcodeLabels } from "@/lib/barcode";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -199,6 +200,10 @@ export default function ProductsPage() {
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
+            <Button variant="outline" className="flex items-center gap-2" disabled={!products.length}
+              onClick={() => { if (!printBarcodeLabels(products)) toast.error("Allow popups to print labels"); }}>
+              <Printer className="w-4 h-4" /> Print Barcode Labels
+            </Button>
             <Button asChild variant="outline"><Link href="/products/categories">Categories</Link></Button>
             <Button asChild className="flex items-center gap-2"><Link href="/products/new">
                 <Plus className="w-4 h-4" /> Add Product
@@ -288,6 +293,13 @@ export default function ProductsPage() {
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
                           <Button asChild variant="outline" size="sm"><Link href={`/products/${p.id}`}>View</Link></Button>
+                          <Button variant="outline" size="sm" title={`Print barcode label for ${p.name}`}
+                            onClick={() => {
+                              const copies = Number(prompt(`How many labels for ${p.name}?`, "1")) || 1;
+                              if (!printBarcodeLabels([p], Math.min(100, Math.max(1, copies)))) toast.error("Allow popups to print labels");
+                            }}>
+                            <Barcode className="w-4 h-4" />
+                          </Button>
                           {isAdmin && (
                             <>
                               <Button asChild variant="ghost" size="icon" aria-label={`Edit ${p.name}`}><Link href={`/products/${p.id}/edit`}>

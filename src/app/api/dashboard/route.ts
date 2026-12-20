@@ -1,4 +1,5 @@
 import prisma from '@/lib/db';
+import { ensureExpenseTable } from '@/lib/expenses';
 import { startOfDay, endOfDay, startOfMonth, endOfMonth, subDays, subMonths, format } from 'date-fns';
 import { NextResponse } from 'next/server';
 
@@ -53,7 +54,8 @@ export async function GET() {
       prisma.product.count({ where: { isActive: true } }),
       prisma.product.findMany({
         where: { isActive: true },
-        select: { currentStock: true, minStockLevel: true },
+        select: { id: true, name: true, sku: true, unit: true, currentStock: true, minStockLevel: true },
+        orderBy: { currentStock: 'asc' },
       }),
       prisma.customer.count(),
       prisma.salesInvoice.findMany({
@@ -86,7 +88,18 @@ export async function GET() {
       }),
     ]);
 
-    const lowStockCount = products.filter(p => p.currentStock <= p.minStockLevel).length;
+    const lowStockItems = products.filter((p: any) => p.currentStock <= p.minStockLevel);
+    const lowStockCount = lowStockItems.length;
+
+    let monthlyExpenses = 0;
+    try {
+      await ensureExpenseTable();
+      const exp = await prisma.expense.aggregate({
+        where: { expenseDate: { gte: sMonth, lte: eMonth } },
+        _sum: { amount: true },
+      });
+      monthlyExpenses = exp._sum.amount || 0;
+    } catch { /* expenses are optional on the dashboard */ }
 
     // Build Daily Sales map for last 7 days
     const dailySalesMap = new Map();
@@ -141,6 +154,8 @@ export async function GET() {
       supplierPayables: supplierPayables._sum.currentBalance || 0,
       totalProducts,
       lowStockCount,
+      lowStockItems: lowStockItems.slice(0, 10),
+      monthlyExpenses,
       totalCustomers,
       dailySales,
       monthlySalesChart,

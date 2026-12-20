@@ -5,8 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard, Receipt, FilePlus2, Users, Truck, Package, Warehouse,
-  ShoppingCart, RotateCcw, RotateCw, CreditCard, FileCheck,
-  FileText, BarChart3, Settings, LogOut, Menu, X, Plus
+  ShoppingCart, RotateCcw, RotateCw, CreditCard,
+  BarChart3, Settings, LogOut, Menu, X, Plus, Wallet, BookOpenCheck
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DEFAULT_LOGO_DATA_URL } from "@/lib/default-logo";
@@ -32,8 +32,8 @@ const NAV: { section: string; items: { name: string; href: string; icon: any }[]
   ]},
   { section: "Finance & Compliance", items: [
     { name: "Payments", href: "/payments", icon: CreditCard },
-    { name: "E-Invoice", href: "/e-invoice", icon: FileCheck },
-    { name: "E-Way Bill", href: "/e-way-bill", icon: FileText },
+    { name: "Party Ledger", href: "/ledger", icon: BookOpenCheck },
+    { name: "Expenses", href: "/expenses", icon: Wallet },
     { name: "Reports", href: "/reports", icon: BarChart3 },
   ]},
 ];

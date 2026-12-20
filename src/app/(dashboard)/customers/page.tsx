@@ -8,7 +8,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, Search, Eye, Edit, IndianRupee } from 'lucide-react';
+import { Plus, Search, Eye, Edit, IndianRupee, MessageCircle } from 'lucide-react';
+import { paymentReminderLink } from '@/lib/whatsapp';
 import { formatCurrency } from '@/lib/utils';
 import debounce from 'lodash/debounce';
 
@@ -129,6 +130,13 @@ export default function CustomersPage() {
                         <Button variant="ghost" size="icon" title="Record Payment" aria-label={`Record payment for ${c.name}`} onClick={() => router.push(`/customers/${c.id}`)}>
                           <IndianRupee className="h-4 w-4" />
                         </Button>
+                        {c.currentBalance > 0 && (
+                          <Button asChild variant="ghost" size="icon" title="WhatsApp payment reminder" aria-label={`WhatsApp reminder for ${c.name}`} className="text-green-600">
+                            <a href={paymentReminderLink({ mobile: c.mobile, partyName: c.name, balance: c.currentBalance })} target="_blank" rel="noopener noreferrer">
+                              <MessageCircle className="h-4 w-4" />
+                            </a>
+                          </Button>
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>

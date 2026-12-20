@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Plus, Trash2, Search, Loader2, Sparkles } from 'lucide-react';
+import { Plus, Trash2, Search, Loader2, Sparkles, Barcode } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -51,6 +51,7 @@ export default function NewInvoicePage() {
 
   const [customerOptions, setCustomerOptions] = useState<any[]>([]);
   const [productSearch, setProductSearch] = useState('');
+  const [barcodeInput, setBarcodeInput] = useState('');
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [paymentMode, setPaymentMode] = useState('CASH');
   const [paidAmount, setPaidAmount] = useState(0);
@@ -152,6 +153,47 @@ export default function NewInvoicePage() {
     }]);
     setProductSearch('');
     setSearchResults([]);
+  };
+
+  // Barcode billing: USB/Bluetooth scanners type the code + Enter.
+  const handleBarcodeScan = async () => {
+    const code = barcodeInput.trim();
+    if (!code) return;
+    setBarcodeInput('');
+    try {
+      const res = await fetch(`/api/products?barcode=${encodeURIComponent(code)}`, { cache: 'no-store' });
+      const data = await res.json();
+      const product = data.product;
+      if (!product) {
+        toast.error(`No product found for barcode ${code}`);
+        return;
+      }
+      setItems((prev) => {
+        const idx = prev.findIndex((i) => i.productId === product.id);
+        if (idx >= 0) {
+          const next = [...prev];
+          next[idx] = { ...next[idx], quantity: (Number(next[idx].quantity) || 0) + 1 };
+          return next;
+        }
+        // Replace the initial blank row instead of leaving an empty line.
+        const blankIdx = prev.findIndex((i) => !i.productId && !String(i.productName || '').trim());
+        const row = {
+          productId: product.id, productName: product.name,
+          hsnCode: product.hsnCode || '3917', unit: product.unit || 'NOS',
+          quantity: 1, rate: product.sellingPrice,
+          gstRate: product.gstRate ?? 18, discountPercent: 0,
+        };
+        if (blankIdx >= 0) {
+          const next = [...prev];
+          next[blankIdx] = row;
+          return next;
+        }
+        return [...prev, row];
+      });
+      toast.success(`Added ${product.name}`);
+    } catch {
+      toast.error('Barcode lookup failed');
+    }
   };
 
   const addBlankItem = () => {
@@ -358,6 +400,19 @@ export default function NewInvoicePage() {
             </CardContent>
           </Card>
 
+          {/* Barcode Billing */}
+          <div className="relative">
+            <Barcode className="absolute left-3 top-3 h-5 w-5 text-blue-700" />
+            <Input
+              placeholder="Scan barcode here (or type barcode / SKU and press Enter)..."
+              className="pl-10 bg-blue-50 border-blue-300 text-slate-900 placeholder:text-slate-500 rounded-xl font-medium"
+              value={barcodeInput}
+              autoComplete="off"
+              onChange={(e) => setBarcodeInput(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleBarcodeScan(); } }}
+            />
+          </div>
+
           {/* Product Search & Custom Item Adder */}
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
@@ -374,7 +429,7 @@ export default function NewInvoicePage() {
                     <div key={p.id} className="p-3 border-b border-slate-100 hover:bg-slate-50 cursor-pointer flex justify-between items-center text-slate-900" onClick={() => addItemFromCatalog(p)}>
                       <div>
                         <div className="font-semibold text-sm">{p.name}</div>
-                        <div className="text-xs text-slate-500">HSN: {p.hsnCode}</div>
+                        <div className="text-xs text-slate-500">HSN: {p.hsnCode}{p.barcode ? ` · Barcode: ${p.barcode}` : ''} · Stock: {p.currentStock} {p.unit}</div>
                       </div>
                       <div className="text-right">
                         <div className="font-bold text-blue-700">₹{p.sellingPrice}</div>

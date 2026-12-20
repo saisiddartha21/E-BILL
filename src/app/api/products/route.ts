@@ -29,6 +29,7 @@ export async function GET(req: NextRequest) {
     const page = Math.max(1, parseInt(searchParams.get("page") || "1") || 1);
     const limit = Math.min(1000, Math.max(1, parseInt(searchParams.get("limit") || "10") || 10));
     const search = searchParams.get("search") || "";
+    const barcode = (searchParams.get("barcode") || "").trim();
     const categoryId = searchParams.get("categoryId") || "";
     const brand = searchParams.get("brand") || "";
     const lowStock = searchParams.get("lowStock") === "true";
@@ -37,6 +38,15 @@ export async function GET(req: NextRequest) {
     const skip = (page - 1) * limit;
 
     const where: any = { isActive: true };
+
+    // Barcode scanner lookup: exact barcode (or SKU) match only.
+    if (barcode) {
+      const product = await prisma.product.findFirst({
+        where: { isActive: true, OR: [{ barcode }, { sku: barcode }] },
+        include: { category: true },
+      });
+      return NextResponse.json({ product: product || null, products: product ? [product] : [] });
+    }
 
     if (search) {
       where.OR = [

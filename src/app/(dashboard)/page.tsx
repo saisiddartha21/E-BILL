@@ -93,6 +93,7 @@ export default function DashboardPage() {
               <span className="rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15">Today {formatCurrency(data.todaySales)}</span>
               <span className="rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15">This month {formatCurrency(data.monthlySales)}</span>
               <span className="rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15">Receivables {formatCurrency(data.totalOutstanding)}</span>
+              <Link href="/expenses" className="rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15 hover:bg-white/20">Expenses {formatCurrency(data.monthlyExpenses || 0)}</Link>
             </div>
           </div>
           <Link href="/invoices/new"
@@ -101,6 +102,31 @@ export default function DashboardPage() {
           </Link>
         </div>
       </div>
+
+      {/* Low Stock Alert */}
+      {data.lowStockCount > 0 && (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="flex items-center gap-2 text-sm font-extrabold text-rose-700">
+              <AlertTriangle className="h-5 w-5" /> Low Stock Alert — {data.lowStockCount} item{data.lowStockCount > 1 ? 's' : ''} below reorder level
+            </p>
+            <Link href="/products" className="text-xs font-bold text-rose-700 underline">View Products</Link>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {(data.lowStockItems || []).map((p: any) => (
+              <span key={p.id} className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 ring-1 ring-rose-200">
+                {p.name}: <span className="font-extrabold text-rose-600">{p.currentStock} {p.unit}</span>
+                <span className="text-slate-500"> (min {p.minStockLevel})</span>
+              </span>
+            ))}
+            {data.lowStockCount > (data.lowStockItems || []).length && (
+              <span className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 ring-1 ring-rose-200">
+                +{data.lowStockCount - (data.lowStockItems || []).length} more
+              </span>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Clean White Metric Cards */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">

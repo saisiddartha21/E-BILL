@@ -2,7 +2,8 @@
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { format } from 'date-fns';
-import { Printer, Download, ArrowLeft, Ban } from 'lucide-react';
+import { Printer, Download, ArrowLeft, Ban, MessageCircle, BellRing } from 'lucide-react';
+import { invoiceWhatsAppLink, paymentReminderLink } from '@/lib/whatsapp';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import toast from 'react-hot-toast';
@@ -71,7 +72,19 @@ export default function InvoiceDetailPage() {
       {/* Top Action Bar */}
       <div className="flex justify-between items-center print:hidden">
         <Button variant="ghost" onClick={() => router.back()}><ArrowLeft className="mr-2 h-4 w-4" /> Back</Button>
-        <div className="space-x-2">
+        <div className="flex flex-wrap gap-2">
+          <Button asChild className="bg-green-600 text-white hover:bg-green-700">
+            <a href={invoiceWhatsAppLink(invoice, company.companyName)} target="_blank" rel="noopener noreferrer">
+              <MessageCircle className="mr-2 h-4 w-4" /> WhatsApp
+            </a>
+          </Button>
+          {invoice.balanceAmount > 0 && invoice.status === 'ACTIVE' && (
+            <Button asChild variant="outline" className="border-green-600 text-green-700 hover:bg-green-50">
+              <a href={paymentReminderLink({ mobile: invoice.customerMobile, partyName: invoice.customerName, balance: invoice.balanceAmount, invoiceNumber: invoice.invoiceNumber, companyName: company.companyName })} target="_blank" rel="noopener noreferrer">
+                <BellRing className="mr-2 h-4 w-4" /> Payment Reminder
+              </a>
+            </Button>
+          )}
           <Button variant="outline" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" /> Print</Button>
           <Button variant="outline" onClick={async () => {
             try {

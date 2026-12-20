@@ -11,6 +11,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatCurrency, formatDate } from '@/lib/utils';
+import { MessageCircle } from 'lucide-react';
+import { paymentReminderLink } from '@/lib/whatsapp';
 import toast from 'react-hot-toast';
 
 export default function CustomerProfilePage({ params }: { params: { id: string } }) {
@@ -82,7 +84,14 @@ export default function CustomerProfilePage({ params }: { params: { id: string }
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <h1 className="page-title">{customer.name}</h1>
-        <div className="space-x-2">
+        <div className="flex flex-wrap gap-2">
+          {customer.currentBalance > 0 && (
+            <Button asChild className="bg-green-600 text-white hover:bg-green-700">
+              <a href={paymentReminderLink({ mobile: customer.mobile, partyName: customer.name, balance: customer.currentBalance })} target="_blank" rel="noopener noreferrer">
+                <MessageCircle className="mr-2 h-4 w-4" /> WhatsApp Reminder
+              </a>
+            </Button>
+          )}
           <Button variant="outline" onClick={() => router.push(`/customers/${customer.id}/edit`)}>Edit</Button>
           <Dialog open={paymentDialog} onOpenChange={setPaymentDialog}>
             <DialogTrigger asChild>
@@ -151,7 +160,7 @@ export default function CustomerProfilePage({ params }: { params: { id: string }
         <TabsList>
           <TabsTrigger value="invoices">Invoice History</TabsTrigger>
           <TabsTrigger value="payments">Payment History</TabsTrigger>
-          <TabsTrigger value="statement">Statement</TabsTrigger>
+          <TabsTrigger value="statement">Ledger / Statement</TabsTrigger>
         </TabsList>
         <TabsContent value="invoices" className="mt-4">
           <Card>
