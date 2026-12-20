@@ -19,14 +19,14 @@ export function formatDate(date: Date | string): string {
   if (!date) return '';
   const d = new Date(date);
   if (isNaN(d.getTime())) return '';
-  return format(d, 'dd/MM/yyyy');
+  return format(d, 'dd MMM yyyy');
 }
 
 export function formatDateTime(date: Date | string): string {
   if (!date) return '';
   const d = new Date(date);
   if (isNaN(d.getTime())) return '';
-  return format(d, 'dd/MM/yyyy HH:mm');
+  return format(d, 'dd MMM yyyy, hh:mm a');
 }
 
 export const indianStates = [
@@ -73,3 +73,12 @@ export const paymentModes = ['CASH', 'UPI', 'BANK_TRANSFER', 'CHEQUE', 'CREDIT_C
 export const gstRates = [0, 5, 12, 18, 28];
 
 export const unitOptions = ['NOS', 'MTR', 'PCS', 'BOX', 'KG', 'SET', 'LTR', 'FT', 'BND', 'PKT'];
+
+export function humanizeLabel(value?: string | null): string {
+  if (!value) return '—';
+  return value.toLowerCase().replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+export function isLowStock(product: { currentStock: number; minStockLevel: number }): boolean {
+  return product.currentStock <= product.minStockLevel;
+}

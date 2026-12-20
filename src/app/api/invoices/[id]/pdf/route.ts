@@ -11,7 +11,7 @@ function formatAmountInWords(amount: number): string {
   if (!amount || isNaN(amount)) return 'INR Zero Only';
   const rupees = Math.floor(amount);
   const paise = Math.round((amount - rupees) * 100);
-  
+
   try {
     const rupeesStr = toWords.convert(rupees);
     if (paise > 0) {
@@ -42,25 +42,16 @@ export async function GET(request: Request, { params }: { params: { id: string }
     if (!invoice) return NextResponse.json({ error: 'Invoice not found' }, { status: 404 });
     const inv: any = invoice;
 
-    const settings: any = await prisma.companySettings.findFirst() || {
-      companyName: 'SIDDHI SANITARY WORLD',
-      shopAddress: '12-8-102/2, Near Railway Gate',
-      city: 'Hunter Road, Warangal-506002',
-      gstin: '36EPTPS6462C1ZA',
-      state: 'Telangana',
-      stateCode: '36',
-      mobileNumber: '9666043141, 8639776394',
-      email: 'siddhisanitaryworld@gmail.com',
-      accountHolderName: 'SIDDHI SANITARY WORLD',
-      bankName: 'S.B.I-Wgl (37890342694) A/c',
-      accountNumber: '37890342694',
-      bankBranch: 'MSME Warangal',
-      ifscCode: 'SBIN0020777'
-    };
+    const settings: any = await prisma.companySettings.findFirst() || { companyName: 'SRI VAISHNAVI TRADERS', state: 'Telangana', stateCode: '36' };
 
-    const company = inv.company || settings;
+    const rawCompany = inv.company || settings;
+    const company = { ...rawCompany, companyName: (rawCompany.companyName || 'SRI VAISHNAVI TRADERS').replace(/ENTERPRISES/i, 'TRADERS') };
+    const units: string[] = Array.from(new Set((inv.items || []).map((item: any) => item.unit || 'NOS')));
+    const gstRates: number[] = Array.from(new Set((inv.items || []).map((item: any) => Number(item.gstRate) || 0)));
+    const halfRateLabel = inv.isInterState ? '—' : gstRates.length === 1 ? `${gstRates[0] / 2}%` : 'Mixed';
     const totalQty = inv.items?.reduce((sum: number, item: any) => sum + (Number(item.quantity) || 0), 0) || 0;
 
+    const totalQtyLabel = units.length === 1 ? `${totalQty} ${units[0]}` : `${totalQty}`;
     const halfCgstTotal = inv.cgstTotal ?? ((inv.totalTax || 0) / 2);
     const halfSgstTotal = inv.sgstTotal ?? ((inv.totalTax || 0) / 2);
 
@@ -119,7 +110,7 @@ export async function GET(request: Request, { params }: { params: { id: string }
     itemRows.push([
       { text: 'Total', colSpan: 3, alignment: 'right', bold: true },
       {}, {},
-      { text: `${totalQty} NOS`, bold: true, alignment: 'center' },
+      { text: totalQtyLabel, bold: true, alignment: 'center' },
       {},
       {},
       {},
@@ -144,22 +135,22 @@ export async function GET(request: Request, { params }: { params: { id: string }
                       [
                         {
                           stack: [
-                            { text: company.companyName || 'SIDDHI SANITARY WORLD', bold: true, fontSize: 10 },
-                            { text: company.shopAddress || '12-8-102/2, Near Railway Gate' },
-                            { text: company.city || 'Hunter Road, Warangal-506002' },
-                            { text: `Cell:${company.mobileNumber || '9666043141, 8639776394'}` },
-                            { text: `GSTIN/UIN: ${company.gstin || '36EPTPS6462C1ZA'}` },
-                            { text: `State Name : ${company.state || 'Telangana'}, Code : ${company.stateCode || '36'}` },
-                            { text: `E-Mail : ${company.email || 'siddhisanitaryworld@gmail.com'}`, margin: [0, 0, 0, 4] },
+                            { text: company.companyName, bold: true, fontSize: 10 },
+                            { text: company.shopAddress || 'Address not set in Settings' },
+                            { text: [company.city, company.pincode].filter(Boolean).join(' - ') || '—' },
+                            { text: `Cell: ${company.mobileNumber || '—'}` },
+                            { text: `GSTIN/UIN: ${company.gstin || '—'}` },
+                            { text: `State Name: ${company.state || 'Telangana'}, Code : ${company.stateCode || '36'}` },
+                            { text: `E-Mail: ${company.email || '—'}`, margin: [0, 0, 0, 4] },
                             { text: 'Consignee (Ship to)', fontSize: 7.5, color: '#444' },
                             { text: inv.consigneeName || inv.customerName, bold: true },
-                            { text: inv.consigneeAddress || inv.shippingAddress || inv.customerAddress || 'GUJARATH BASIN' },
-                            { text: `State Name : ${inv.consigneeState || inv.customerState || 'Telangana'}, Code : ${inv.consigneeStateCode || inv.customerStateCode || '36'}`, margin: [0, 0, 0, 4] },
+                            { text: inv.consigneeAddress || inv.shippingAddress || inv.customerAddress || '—' },
+                            { text: `State Name: ${inv.consigneeState || inv.customerState || 'Telangana'}, Code : ${inv.consigneeStateCode || inv.customerStateCode || '36'}`, margin: [0, 0, 0, 4] },
                             { text: 'Buyer (Bill to)', fontSize: 7.5, color: '#444' },
                             { text: inv.customerName, bold: true },
-                            { text: inv.customerAddress || 'GUJARATH BASIN' },
-                            { text: `State Name : ${inv.customerState || 'Telangana'}, Code : ${inv.customerStateCode || '36'}` },
-                            { text: `Place of Supply : ${inv.placeOfSupply || 'Telangana'}` }
+                            { text: inv.customerAddress || '—' },
+                            { text: `State Name: ${inv.customerState || 'Telangana'}, Code : ${inv.customerStateCode || '36'}` },
+                            { text: `Place of Supply: ${inv.placeOfSupply || 'Telangana'}` }
                           ]
                         },
                         {
@@ -259,9 +250,9 @@ export async function GET(request: Request, { params }: { params: { id: string }
                       ],
                       [
                         { text: inv.taxableAmount?.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), alignment: 'right' },
-                        { text: '9%', alignment: 'center' },
+                        { text: halfRateLabel, alignment: 'center' },
                         { text: halfCgstTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), alignment: 'right' },
-                        { text: '9%', alignment: 'center' },
+                        { text: halfRateLabel, alignment: 'center' },
                         { text: halfSgstTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), alignment: 'right' },
                         { text: inv.totalTax?.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), alignment: 'right' }
                       ],
@@ -284,7 +275,7 @@ export async function GET(request: Request, { params }: { params: { id: string }
                 }
               ],
               [
-                { text: [{ text: 'Tax Amount (in words) : ', fontSize: 7.5 }, { text: formatAmountInWords(inv.totalTax || 0), bold: true, fontSize: 8 }], margin: [2, 2, 2, 2] }
+                { text: [{ text: 'Tax Amount (in words): ', fontSize: 7.5 }, { text: formatAmountInWords(inv.totalTax || 0), bold: true, fontSize: 8 }], margin: [2, 2, 2, 2] }
               ]
 ,
               [
@@ -302,10 +293,10 @@ export async function GET(request: Request, { params }: { params: { id: string }
                       width: '50%',
                       stack: [
                         { text: "Company's Bank Details", bold: true, margin: [0, 0, 0, 2] },
-                        { text: `A/c Holder's Name : ${company.accountHolderName || company.companyName || 'SIDDHI SANITARY WORLD'}`, bold: true },
-                        { text: `Bank Name : ${company.bankName || 'S.B.I-Wgl (37890342694) A/c'}`, bold: true },
-                        { text: `A/c No. : ${company.accountNumber || '37890342694'}`, bold: true },
-                        { text: `Branch & IFS Code : ${company.bankBranch || 'MSME Warangal'} & ${company.ifscCode || 'SBIN0020777'}`, bold: true }
+                        { text: `A/c Holder's Name : ${company.accountHolderName || company.companyName}`, bold: true },
+                        { text: `Bank Name : ${company.bankName || '—'}`, bold: true },
+                        { text: `A/c No. : ${company.accountNumber || '—'}`, bold: true },
+                        { text: `Branch & IFSC: ${company.bankBranch || '—'} & ${company.ifscCode || '—'}`, bold: true }
                       ],
                       margin: [2, 2, 2, 2]
                     }
@@ -323,7 +314,7 @@ export async function GET(request: Request, { params }: { params: { id: string }
                     {
                       width: '50%',
                       stack: [
-                        { text: `for ${company.companyName || 'SIDDHI SANITARY WORLD'}`, bold: true, alignment: 'right' },
+                        { text: `for ${company.companyName}`, bold: true, alignment: 'right' },
                         { text: 'Authorised Signatory', alignment: 'right', margin: [0, 25, 0, 0] }
                       ],
                       margin: [2, 2, 2, 2]
@@ -340,12 +331,12 @@ export async function GET(request: Request, { params }: { params: { id: string }
             vLineColor: () => '#000000'
           }
         },
-        { text: `SUBJECT TO ${(company.city || 'WARANGAL').toUpperCase()} JURISDICTION`, alignment: 'center', bold: true, fontSize: 7.5, margin: [0, 4, 0, 0] }
+        { text: `SUBJECT TO ${(company.city || 'LOCAL').toUpperCase()} JURISDICTION`, alignment: 'center', bold: true, fontSize: 7.5, margin: [0, 4, 0, 0] }
       ]
     };
 
     const pdfDocGenerator = pdfmake.createPdf(docDefinition);
-    
+
     const buffer = await new Promise<Buffer>((resolve) => {
       pdfDocGenerator.getBuffer((buf) => {
         resolve(buf);

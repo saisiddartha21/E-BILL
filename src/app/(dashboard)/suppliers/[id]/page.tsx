@@ -43,21 +43,15 @@ export default function SupplierProfilePage() {
     <div className="p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <Link href="/suppliers">
-            <Button variant="ghost" size="icon"><ArrowLeft className="h-5 w-5" /></Button>
-          </Link>
+          <Button asChild variant="ghost" size="icon" aria-label="Go back"><Link href="/suppliers"><ArrowLeft className="h-5 w-5" /></Link></Button>
           <div>
             <h1 className="text-3xl font-bold">{supplier.name}</h1>
             <p className="text-muted-foreground">{supplier.mobile} {supplier.gstin ? `| GSTIN: ${supplier.gstin}` : ''}</p>
           </div>
         </div>
         <div className="flex gap-2">
-          <Link href={`/payments/new?supplierId=${supplier.id}`}>
-            <Button>Record Payment</Button>
-          </Link>
-          <Link href={`/suppliers/${supplier.id}/edit`}>
-            <Button variant="outline"><Edit className="h-4 w-4 mr-2" /> Edit</Button>
-          </Link>
+          <Button asChild><Link href={`/payments/new?supplierId=${supplier.id}`}>Record Payment</Link></Button>
+          <Button asChild variant="outline"><Link href={`/suppliers/${supplier.id}/edit`}><Edit className="h-4 w-4 mr-2" /> Edit</Link></Button>
         </div>
       </div>
 

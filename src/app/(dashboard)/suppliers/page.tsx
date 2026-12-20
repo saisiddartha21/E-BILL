@@ -51,16 +51,14 @@ export default function SuppliersPage() {
           </h1>
           <p className="text-muted-foreground">Manage your suppliers and vendors</p>
         </div>
-        <Link href="/suppliers/new">
-          <Button><Plus className="h-4 w-4 mr-2" /> Add Supplier</Button>
-        </Link>
+        <Button asChild><Link href="/suppliers/new"><Plus className="h-4 w-4 mr-2" /> Add Supplier</Link></Button>
       </div>
 
       <Card className="p-4">
         <div className="flex items-center gap-2 mb-4">
           <Search className="h-5 w-5 text-muted-foreground" />
-          <Input 
-            placeholder="Search by name, mobile, or GSTIN..." 
+          <Input
+            placeholder="Search by name, mobile, or GSTIN..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="max-w-md"
@@ -96,12 +94,8 @@ export default function SuppliersPage() {
                     </TableCell>
                     <TableCell className="text-center">
                       <div className="flex justify-center gap-2">
-                        <Link href={`/suppliers/${supplier.id}`}>
-                          <Button variant="ghost" size="icon"><Eye className="h-4 w-4" /></Button>
-                        </Link>
-                        <Link href={`/suppliers/${supplier.id}/edit`}>
-                          <Button variant="ghost" size="icon"><Edit className="h-4 w-4" /></Button>
-                        </Link>
+                        <Button asChild variant="ghost" size="icon" aria-label="View"><Link href={`/suppliers/${supplier.id}`}><Eye className="h-4 w-4" /></Link></Button>
+                        <Button asChild variant="ghost" size="icon" aria-label="Edit"><Link href={`/suppliers/${supplier.id}/edit`}><Edit className="h-4 w-4" /></Link></Button>
                       </div>
                     </TableCell>
                   </TableRow>

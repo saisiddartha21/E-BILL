@@ -14,7 +14,7 @@ function formatAmountInWords(amount: number): string {
   if (!amount || isNaN(amount)) return 'INR Zero Only';
   const rupees = Math.floor(amount);
   const paise = Math.round((amount - rupees) * 100);
-  
+
   try {
     const rupeesStr = toWords.convert(rupees);
     if (paise > 0) {
@@ -53,7 +53,13 @@ export default function InvoiceDetailPage() {
   if (!invoice) return <div className="p-10 text-center">Invoice not found</div>;
 
   const totalQty = invoice.items?.reduce((sum: number, item: any) => sum + (Number(item.quantity) || 0), 0) || 0;
-  const company = invoice.company || {};
+  const rawCompany = invoice.company || {};
+  const company = { ...rawCompany, companyName: (rawCompany.companyName || 'SRI VAISHNAVI TRADERS').replace(/ENTERPRISES/i, 'TRADERS') };
+  const units: string[] = Array.from(new Set((invoice.items || []).map((item: any) => item.unit || 'NOS')));
+  const totalQtyLabel = units.length === 1 ? `${totalQty} ${units[0]}` : `${totalQty}`;
+  const gstRates: number[] = Array.from(new Set((invoice.items || []).map((item: any) => Number(item.gstRate) || 0)));
+  const cgstRateLabel = invoice.isInterState ? '—' : gstRates.length === 1 ? `${gstRates[0] / 2}%` : 'Mixed';
+  const sgstRateLabel = cgstRateLabel;
 
   // Calculate GST rate breakdown totals
   const halfCgstTotal = invoice.cgstTotal ?? ((invoice.totalTax || 0) / 2);
@@ -101,52 +107,52 @@ export default function InvoiceDetailPage() {
 
       {/* Tally Prime GST Tax Invoice Box */}
       <Card className="bg-white text-black p-4 shadow-lg print:shadow-none print:p-0 border-none font-sans text-xs" id="printable-invoice">
-        
+
         {/* Invoice Title */}
         <h1 className="text-center text-sm font-bold mb-1">Tax Invoice</h1>
 
         {/* Outer Frame */}
         <div className="border border-black">
-          
+
           {/* Header Split: Left (Seller, Consignee, Buyer) | Right (Invoice Metadata Grid) */}
           <div className="grid grid-cols-12 border-b border-black">
-            
+
             {/* Left Column (Span 6) */}
             <div className="col-span-6 border-r border-black flex flex-col justify-between">
-              
+
               {/* Seller / Company Details */}
               <div className="p-2 border-b border-black leading-snug">
-                <h2 className="font-bold text-sm uppercase tracking-tight">{company.companyName || 'SIDDHI SANITARY WORLD'}</h2>
-                <p>{company.shopAddress || '12-8-102/2, Near Railway Gate'}</p>
-                <p>{company.city || 'Hunter Road, Warangal-506002'}</p>
-                <p>Cell:{company.mobileNumber || '9666043141, 8639776394'}</p>
-                <p>GSTIN/UIN: {company.gstin || '36EPTPS6462C1ZA'}</p>
-                <p>State Name : {company.state || 'Telangana'}, Code : {company.stateCode || '36'}</p>
-                <p>E-Mail : {company.email || 'siddhisanitaryworld@gmail.com'}</p>
+                <h2 className="font-bold text-sm uppercase tracking-tight">{company.companyName}</h2>
+                <p>{company.shopAddress || 'Address not set in Settings'}</p>
+                <p>{[company.city, company.pincode].filter(Boolean).join(' - ') || '—'}</p>
+                <p>Cell: {company.mobileNumber || '—'}</p>
+                <p>GSTIN/UIN: {company.gstin || '—'}</p>
+                <p>State Name: {company.state || 'Telangana'}, Code: {company.stateCode || '36'}</p>
+                <p>E-Mail: {company.email || '—'}</p>
               </div>
 
               {/* Consignee (Ship to) */}
               <div className="p-2 border-b border-black leading-snug">
                 <p className="text-[11px] text-gray-700 font-medium">Consignee (Ship to)</p>
                 <p className="font-bold text-xs uppercase">{invoice.consigneeName || invoice.customerName}</p>
-                <p>{invoice.consigneeAddress || invoice.shippingAddress || invoice.customerAddress || 'GUJARATH BASIN'}</p>
-                <p>State Name : {invoice.consigneeState || invoice.customerState || 'Telangana'}, Code : {invoice.consigneeStateCode || invoice.customerStateCode || '36'}</p>
+                <p>{invoice.consigneeAddress || invoice.shippingAddress || invoice.customerAddress || '—'}</p>
+                <p>State Name: {invoice.consigneeState || invoice.customerState || 'Telangana'}, Code : {invoice.consigneeStateCode || invoice.customerStateCode || '36'}</p>
               </div>
 
               {/* Buyer (Bill to) */}
               <div className="p-2 leading-snug">
                 <p className="text-[11px] text-gray-700 font-medium">Buyer (Bill to)</p>
                 <p className="font-bold text-xs uppercase">{invoice.customerName}</p>
-                <p>{invoice.customerAddress || 'GUJARATH BASIN'}</p>
-                <p>State Name : {invoice.customerState || 'Telangana'}, Code : {invoice.customerStateCode || '36'}</p>
-                <p>Place of Supply : {invoice.placeOfSupply || 'Telangana'}</p>
+                <p>{invoice.customerAddress || '—'}</p>
+                <p>State Name: {invoice.customerState || 'Telangana'}, Code : {invoice.customerStateCode || '36'}</p>
+                <p>Place of Supply: {invoice.placeOfSupply || 'Telangana'}</p>
               </div>
             </div>
 
             {/* Right Column (Span 6): 2-Column Metadata Sub-Grid */}
             <div className="col-span-6 flex flex-col justify-between">
               <div className="grid grid-cols-2 text-xs">
-                
+
                 {/* Row 1 */}
                 <div className="border-r border-b border-black p-1.5 min-h-[44px]">
                   <span className="text-[10px] text-gray-600 block">Invoice No.</span>
@@ -267,7 +273,7 @@ export default function InvoiceDetailPage() {
                 <tr className="border-t border-black font-bold text-xs">
                   <td colSpan={3} className="border-r border-black px-2 py-1 text-right">Total</td>
                   <td className="border-r border-black px-1.5 py-1 text-center font-bold">
-                    {totalQty} NOS
+                    {totalQtyLabel}
                   </td>
                   <td className="border-r border-black"></td>
                   <td className="border-r border-black"></td>
@@ -307,9 +313,9 @@ export default function InvoiceDetailPage() {
               <tbody>
                 <tr>
                   <td className="border-r border-black px-2 py-1 text-right font-medium">{invoice.taxableAmount?.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                  <td className="border-r border-black px-1 py-1">9%</td>
+                  <td className="border-r border-black px-1 py-1">{cgstRateLabel}</td>
                   <td className="border-r border-black px-2 py-1 text-right font-medium">{halfCgstTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                  <td className="border-r border-black px-1 py-1">9%</td>
+                  <td className="border-r border-black px-1 py-1">{sgstRateLabel}</td>
                   <td className="border-r border-black px-2 py-1 text-right font-medium">{halfSgstTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                   <td className="px-2 py-1 text-right font-medium">{invoice.totalTax?.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                 </tr>
@@ -327,7 +333,7 @@ export default function InvoiceDetailPage() {
 
           {/* Tax Amount in Words */}
           <div className="px-2 py-1.5 border-b border-black text-xs">
-            <span className="font-normal">Tax Amount (in words) : </span>
+            <span className="font-normal">Tax Amount (in words): </span>
             <span className="font-bold">{formatAmountInWords(invoice.totalTax || 0)}</span>
           </div>
 
@@ -341,10 +347,10 @@ export default function InvoiceDetailPage() {
             </div>
             <div className="col-span-6 p-2 text-[11px] leading-tight space-y-0.5">
               <p className="font-bold">Company's Bank Details</p>
-              <p>A/c Holder's Name : <strong>{company.accountHolderName || company.companyName || 'SIDDHI SANITARY WORLD'}</strong></p>
-              <p>Bank Name : <strong>{company.bankName || 'S.B.I-Wgl (37890342694) A/c'}</strong></p>
-              <p>A/c No. : <strong>{company.accountNumber || '37890342694'}</strong></p>
-              <p>Branch & IFS Code : <strong>{company.bankBranch || 'MSME Warangal'} & {company.ifscCode || 'SBIN0020777'}</strong></p>
+              <p>A/c Holder's Name: <strong>{company.accountHolderName || company.companyName}</strong></p>
+              <p>Bank Name: <strong>{company.bankName || '—'}</strong></p>
+              <p>A/c No.: <strong>{company.accountNumber || '—'}</strong></p>
+              <p>Branch & IFSC: <strong>{company.bankBranch || '—'} & {company.ifscCode || '—'}</strong></p>
             </div>
           </div>
 
@@ -354,7 +360,7 @@ export default function InvoiceDetailPage() {
               <p className="font-medium">Customer's Seal and Signature</p>
             </div>
             <div className="col-span-6 p-3 pt-4 text-right flex flex-col justify-between">
-              <p className="font-bold">for {company.companyName || 'SIDDHI SANITARY WORLD'}</p>
+              <p className="font-bold">for {company.companyName}</p>
               <p className="font-medium pt-8">Authorised Signatory</p>
             </div>
           </div>
@@ -362,7 +368,7 @@ export default function InvoiceDetailPage() {
 
         {/* Jurisdictional Footer */}
         <p className="text-center text-[10px] font-bold tracking-widest mt-2 uppercase">
-          SUBJECT TO {company.city?.toUpperCase() || 'WARANGAL'} JURISDICTION
+          SUBJECT TO {(company.city || 'LOCAL').toUpperCase()} JURISDICTION
         </p>
       </Card>
     </div>

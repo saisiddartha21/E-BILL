@@ -3,10 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { 
-  LayoutDashboard, Receipt, Users, Truck, Package, Warehouse, 
-  ShoppingCart, RotateCcw, RotateCw, CreditCard, FileCheck, 
-  FileText, BarChart3, Settings, LogOut, Menu, X, Sparkles 
+import {
+  LayoutDashboard, Receipt, Users, Truck, Package, Warehouse,
+  ShoppingCart, RotateCcw, RotateCw, CreditCard, FileCheck,
+  FileText, BarChart3, Settings, LogOut, Menu, X, Sparkles
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -40,7 +40,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         setIsLoading(false);
       }
     };
-    
+
     fetchUser();
   }, [router]);
 
@@ -79,7 +79,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <div className="flex h-screen items-center justify-center bg-slate-50 text-slate-700">
         <div className="flex flex-col items-center gap-3">
           <div className="h-10 w-10 rounded-full border-3 border-blue-600 border-t-transparent animate-spin" />
-          <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase">Loading Dashboard...</p>
+          <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase">Loading…</p>
         </div>
       </div>
     );
@@ -89,10 +89,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="flex h-screen overflow-hidden bg-slate-100 text-slate-800 font-sans">
-      
+
       {/* Mobile Sidebar Overlay */}
       {isSidebarOpen && (
-        <div 
+        <div
           className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-xs lg:hidden"
           onClick={() => setIsSidebarOpen(false)}
         />
@@ -117,19 +117,19 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 <span className="block text-[10px] font-semibold tracking-[0.2em] text-blue-600 uppercase">TRADERS</span>
               </div>
             </div>
-            <button onClick={() => setIsSidebarOpen(false)} className="lg:hidden text-slate-400 hover:text-slate-700">
+            <button aria-label="Close menu" onClick={() => setIsSidebarOpen(false)} className="lg:hidden text-slate-400 hover:text-slate-700">
               <X size={20} />
             </button>
           </div>
-          
+
           {/* Navigation Links */}
           <nav className="h-[calc(100vh-8rem)] overflow-y-auto p-3 space-y-1 scrollbar-thin">
             {navItems.map((item) => {
               const Icon = item.icon;
-              const isActive = item.href === '/' 
-                ? pathname === '/' 
-                : pathname === item.href || pathname.startsWith(item.href + '/');
-              
+              const matching = navItems.filter((n) => n.href === '/' ? pathname === '/' : pathname === n.href || pathname.startsWith(n.href + '/'));
+              const longestMatch = matching.sort((a, b) => b.href.length - a.href.length)[0];
+              const isActive = longestMatch?.href === item.href;
+
               return (
                 <Link
                   key={item.href}
@@ -138,8 +138,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   className={cn(
                     "flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium transition-colors",
                     item.sub ? "ml-4" : "",
-                    isActive 
-                      ? "bg-blue-50 text-blue-700 font-semibold border-l-4 border-blue-600" 
+                    isActive
+                      ? "bg-blue-50 text-blue-700 font-semibold border-l-4 border-blue-600"
                       : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                   )}
                 >
@@ -163,10 +163,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 <p className="text-[10px] text-slate-500 font-medium">{user.role}</p>
               </div>
             </div>
-            <button 
+            <button
               onClick={handleLogout}
               className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
-              title="Logout"
+              title="Logout" aria-label="Logout"
             >
               <LogOut size={16} />
             </button>
@@ -176,28 +176,28 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
       {/* Main Content Area */}
       <div className="flex flex-1 flex-col min-w-0 overflow-hidden bg-slate-100">
-        
+
         {/* Clean White Top Header */}
         <header className="flex h-16 items-center justify-between bg-white border-b border-slate-200 px-4 shadow-2xs z-30 lg:px-8">
           <div className="flex items-center gap-4">
-            <button 
+            <button
               onClick={() => setIsSidebarOpen(true)}
-              className="p-1.5 rounded-lg bg-slate-100 lg:hidden text-slate-600 hover:text-slate-900"
+              aria-label="Open menu" className="p-1.5 rounded-lg bg-slate-100 lg:hidden text-slate-600 hover:text-slate-900"
             >
               <Menu size={20} />
             </button>
-            <h1 className="text-base font-bold tracking-tight text-slate-900 hidden sm:block">
+            <p className="text-base font-bold tracking-tight text-slate-900 hidden sm:block">
               SRI VAISHNAVI TRADERS
-            </h1>
+            </p>
           </div>
-          
+
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">
               <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
               <span className="text-xs font-medium text-slate-700">{user.name} ({user.role})</span>
             </div>
-            
-            <button 
+
+            <button
               onClick={handleLogout}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg border border-rose-200 transition-colors"
             >

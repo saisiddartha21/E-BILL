@@ -6,7 +6,8 @@ import { logAudit } from '@/lib/audit';
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { username, password } = body;
+    const username = typeof body?.username === 'string' ? body.username.trim() : '';
+    const password = body?.password;
 
     if (!username || !password) {
       return NextResponse.json({ success: false, error: 'Username and password are required' }, { status: 400 });

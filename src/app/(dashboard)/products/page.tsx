@@ -106,14 +106,10 @@ export default function ProductsPage() {
         </h1>
         {isAdmin && (
           <div className="flex gap-2">
-            <Link href="/products/categories">
-              <Button variant="outline">Categories</Button>
-            </Link>
-            <Link href="/products/new">
-              <Button className="flex items-center gap-2">
+            <Button asChild variant="outline"><Link href="/products/categories">Categories</Link></Button>
+            <Button asChild className="flex items-center gap-2"><Link href="/products/new">
                 <Plus className="w-4 h-4" /> Add Product
-              </Button>
-            </Link>
+              </Link></Button>
           </div>
         )}
       </div>
@@ -198,17 +194,13 @@ export default function ProductsPage() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
-                          <Link href={`/products/${p.id}`}>
-                            <Button variant="outline" size="sm">View</Button>
-                          </Link>
+                          <Button asChild variant="outline" size="sm"><Link href={`/products/${p.id}`}>View</Link></Button>
                           {isAdmin && (
                             <>
-                              <Link href={`/products/${p.id}/edit`}>
-                                <Button variant="ghost" size="icon">
+                              <Button asChild variant="ghost" size="icon" aria-label={`Edit ${p.name}`}><Link href={`/products/${p.id}/edit`}>
                                   <Edit className="w-4 h-4" />
-                                </Button>
-                              </Link>
-                              <Button variant="ghost" size="icon" className="text-red-500" onClick={() => handleDelete(p.id)}>
+                                </Link></Button>
+                              <Button variant="ghost" size="icon" aria-label={`Delete ${p.name}`} className="text-red-500" onClick={() => handleDelete(p.id)}>
                                 <Trash2 className="w-4 h-4" />
                               </Button>
                             </>

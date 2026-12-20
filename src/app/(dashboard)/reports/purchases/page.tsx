@@ -1,24 +1,9 @@
 'use client';
-
-import React, { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Download } from 'lucide-react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-
+import ChartReport from '@/components/reports/ChartReport';
 export default function PurchaseReportsPage() {
-  const [data, setData] = useState([]);
-  const [tab, setTab] = useState('date-wise');
-
-  // Similar implementation as Sales Reports...
-  return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h2 className="text-3xl font-bold tracking-tight">Purchase Reports</h2>
-      </div>
-      <p className="text-muted-foreground">Purchase reporting module to be implemented matching sales pattern.</p>
-    </div>
-  );
+  return <ChartReport title="Purchase Reports" description="Purchases by date, supplier and product." tabs={[
+    { value: 'date-wise', label: 'Date-wise', type: 'purchases', nameKey: 'date', valueKey: 'grandTotal', valueLabel: 'Purchases' },
+    { value: 'supplier-wise', label: 'Supplier-wise', type: 'purchases-supplier', nameKey: 'name', valueKey: 'grandTotal', valueLabel: 'Purchases' },
+    { value: 'product-wise', label: 'Product-wise', type: 'purchases-product', nameKey: 'name', valueKey: 'totalAmount', valueLabel: 'Purchases' },
+  ]} />;
 }

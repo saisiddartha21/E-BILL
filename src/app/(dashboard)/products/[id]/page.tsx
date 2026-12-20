@@ -51,17 +51,13 @@ export default function ProductDetailPage() {
     <div className="space-y-6 max-w-6xl mx-auto">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <Link href="/products">
-            <Button variant="ghost" size="icon"><ArrowLeft className="w-5 h-5" /></Button>
-          </Link>
+          <Button asChild variant="ghost" size="icon" aria-label="Go back"><Link href="/products"><ArrowLeft className="w-5 h-5" /></Link></Button>
           <h1 className="text-2xl font-bold flex items-center gap-2">
             <Package className="w-6 h-6" /> {product.name}
           </h1>
         </div>
         {isAdmin && (
-          <Link href={`/products/${product.id}/edit`}>
-            <Button className="flex items-center gap-2"><Edit className="w-4 h-4" /> Edit Product</Button>
-          </Link>
+          <Button asChild className="flex items-center gap-2"><Link href={`/products/${product.id}/edit`}><Edit className="w-4 h-4" /> Edit Product</Link></Button>
         )}
       </div>
 

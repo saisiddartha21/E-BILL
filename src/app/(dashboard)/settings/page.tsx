@@ -5,12 +5,13 @@ import { useForm } from 'react-hook-form';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { indianStates } from '@/lib/utils';
+import toast from 'react-hot-toast';
 // Note: assuming basic form elements available or using standard HTML inputs for simplicity if UI lib isn't fully set up
 
 export default function SettingsPage() {
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(true); // would normally derive from auth context
-  
+
   const { register, handleSubmit, reset } = useForm();
 
   useEffect(() => {
@@ -29,7 +30,7 @@ export default function SettingsPage() {
 
   const onSubmit = async (data: any) => {
     const { id, createdAt, updatedAt, ...payload } = data;
-    
+
     // Ensure numeric fields are parsed correctly
     if (payload.startingInvoiceNo !== undefined) {
       payload.startingInvoiceNo = parseInt(payload.startingInvoiceNo, 10);
@@ -41,9 +42,9 @@ export default function SettingsPage() {
       body: JSON.stringify(payload)
     });
     if (res.ok) {
-      alert('Settings saved successfully!');
+      toast.success('Settings saved successfully');
     } else {
-      alert('Failed to save settings.');
+      toast.error('Failed to save settings. Please check the details and try again.');
     }
   };
 
@@ -56,29 +57,30 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="p-6 max-w-4xl mx-auto space-y-6">
-      <h1 className="text-3xl font-bold tracking-tight">Company Settings</h1>
-      
+    <div className="max-w-4xl mx-auto space-y-6">
+      <div><h1 className="text-2xl font-bold tracking-tight text-slate-900">Company Settings</h1>
+      <p className="mt-1 text-sm text-slate-500">These details appear on printed invoices. Please complete GSTIN, address, contact and bank details before client use.</p></div>
+
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         <Card>
           <CardHeader>
             <CardTitle>Company Information</CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div><label className="block text-sm">Name</label><input {...register('companyName')} className="w-full border rounded p-2" /></div>
-            <div><label className="block text-sm">GSTIN</label><input {...register('gstin')} className="w-full border rounded p-2" /></div>
-            <div><label className="block text-sm">Email</label><input {...register('email')} className="w-full border rounded p-2" /></div>
-            <div><label className="block text-sm">Mobile</label><input {...register('mobileNumber')} className="w-full border rounded p-2" /></div>
-            <div className="md:col-span-2"><label className="block text-sm">Address</label><textarea {...register('shopAddress')} className="w-full border rounded p-2" /></div>
-            <div><label className="block text-sm">City</label><input {...register('city')} className="w-full border rounded p-2" /></div>
+            <div><label htmlFor="companyName" className="block text-sm font-medium text-slate-700">Name</label><input id="companyName" {...register('companyName')} className="w-full border rounded p-2" /></div>
+            <div><label htmlFor="gstin" className="block text-sm font-medium text-slate-700">GSTIN</label><input id="gstin" {...register('gstin')} className="w-full border rounded p-2" /></div>
+            <div><label htmlFor="email" className="block text-sm font-medium text-slate-700">Email</label><input id="email" {...register('email')} className="w-full border rounded p-2" /></div>
+            <div><label htmlFor="mobileNumber" className="block text-sm font-medium text-slate-700">Mobile</label><input id="mobileNumber" {...register('mobileNumber')} className="w-full border rounded p-2" /></div>
+            <div className="md:col-span-2"><label htmlFor="shopAddress" className="block text-sm font-medium text-slate-700">Address</label><textarea id="shopAddress" {...register('shopAddress')} className="w-full border rounded p-2" /></div>
+            <div><label htmlFor="city" className="block text-sm font-medium text-slate-700">City</label><input id="city" {...register('city')} className="w-full border rounded p-2" /></div>
             <div>
-              <label className="block text-sm">State</label>
-              <select {...register('state')} className="w-full border rounded p-2">
+              <label htmlFor="state" className="block text-sm font-medium text-slate-700">State</label>
+              <select id="state" {...register('state')} className="w-full border rounded p-2">
                 {indianStates?.map(s => <option key={s.code} value={s.name}>{s.name}</option>)}
               </select>
             </div>
-            <div><label className="block text-sm">State Code</label><input {...register('stateCode')} className="w-full border rounded p-2" /></div>
-            <div><label className="block text-sm">Pincode</label><input {...register('pincode')} className="w-full border rounded p-2" /></div>
+            <div><label htmlFor="stateCode" className="block text-sm font-medium text-slate-700">State Code</label><input id="stateCode" {...register('stateCode')} className="w-full border rounded p-2" /></div>
+            <div><label htmlFor="pincode" className="block text-sm font-medium text-slate-700">Pincode</label><input id="pincode" {...register('pincode')} className="w-full border rounded p-2" /></div>
           </CardContent>
         </Card>
 
@@ -87,11 +89,11 @@ export default function SettingsPage() {
             <CardTitle>Bank Details</CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div><label className="block text-sm">Bank Name</label><input {...register('bankName')} className="w-full border rounded p-2" /></div>
-            <div><label className="block text-sm">Account Holder</label><input {...register('accountHolderName')} className="w-full border rounded p-2" /></div>
-            <div><label className="block text-sm">Account Number</label><input {...register('accountNumber')} className="w-full border rounded p-2" /></div>
-            <div><label className="block text-sm">IFSC</label><input {...register('ifscCode')} className="w-full border rounded p-2" /></div>
-            <div><label className="block text-sm">Branch</label><input {...register('bankBranch')} className="w-full border rounded p-2" /></div>
+            <div><label htmlFor="bankName" className="block text-sm font-medium text-slate-700">Bank Name</label><input id="bankName" {...register('bankName')} className="w-full border rounded p-2" /></div>
+            <div><label htmlFor="accountHolderName" className="block text-sm font-medium text-slate-700">Account Holder</label><input id="accountHolderName" {...register('accountHolderName')} className="w-full border rounded p-2" /></div>
+            <div><label htmlFor="accountNumber" className="block text-sm font-medium text-slate-700">Account Number</label><input id="accountNumber" {...register('accountNumber')} className="w-full border rounded p-2" /></div>
+            <div><label htmlFor="ifscCode" className="block text-sm font-medium text-slate-700">IFSC</label><input id="ifscCode" {...register('ifscCode')} className="w-full border rounded p-2" /></div>
+            <div><label htmlFor="bankBranch" className="block text-sm font-medium text-slate-700">Branch</label><input id="bankBranch" {...register('bankBranch')} className="w-full border rounded p-2" /></div>
           </CardContent>
         </Card>
 
@@ -100,23 +102,23 @@ export default function SettingsPage() {
             <CardTitle>Invoice Settings</CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div><label className="block text-sm">Prefix</label><input {...register('invoicePrefix')} className="w-full border rounded p-2" /></div>
-            <div><label className="block text-sm">Starting Number</label><input type="number" {...register('startingInvoiceNo')} className="w-full border rounded p-2" /></div>
-            <div><label className="block text-sm">Financial Year Start</label><input type="date" {...register('financialYearStart')} className="w-full border rounded p-2" /></div>
+            <div><label htmlFor="invoicePrefix" className="block text-sm font-medium text-slate-700">Prefix</label><input id="invoicePrefix" {...register('invoicePrefix')} className="w-full border rounded p-2" /></div>
+            <div><label htmlFor="startingInvoiceNo" className="block text-sm font-medium text-slate-700">Starting Number</label><input type="number" id="startingInvoiceNo" {...register('startingInvoiceNo')} className="w-full border rounded p-2" /></div>
+            <div><label htmlFor="financialYearStart" className="block text-sm font-medium text-slate-700">Financial Year Start</label><input type="date" id="financialYearStart" {...register('financialYearStart')} className="w-full border rounded p-2" /></div>
             <div className="flex items-center space-x-2 pt-6">
               <input type="checkbox" {...register('enableNegativeStock')} id="ens" />
               <label htmlFor="ens" className="text-sm">Enable Negative Stock</label>
             </div>
           </CardContent>
         </Card>
-        
+
         <Card>
           <CardHeader>
             <CardTitle>Terms & Conditions</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div><label className="block text-sm">Terms</label><textarea {...register('termsAndConditions')} className="w-full border rounded p-2 h-32" /></div>
-            <div><label className="block text-sm">Authorized Signatory Name</label><input {...register('authorizedSignatory')} className="w-full border rounded p-2" /></div>
+            <div><label htmlFor="termsAndConditions" className="block text-sm font-medium text-slate-700">Terms</label><textarea id="termsAndConditions" {...register('termsAndConditions')} className="w-full border rounded p-2 h-32" /></div>
+            <div><label htmlFor="authorizedSignatory" className="block text-sm font-medium text-slate-700">Authorized Signatory Name</label><input id="authorizedSignatory" {...register('authorizedSignatory')} className="w-full border rounded p-2" /></div>
           </CardContent>
         </Card>
 

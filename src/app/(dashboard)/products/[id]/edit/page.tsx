@@ -48,7 +48,7 @@ export default function EditProductPage() {
 
   useEffect(() => {
     fetch("/api/categories").then((r) => r.json()).then(setCategories).catch(console.error);
-    
+
     if (id) {
       fetch(`/api/products/${id}`)
         .then((r) => r.json())
@@ -105,9 +105,7 @@ export default function EditProductPage() {
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       <div className="flex items-center gap-4">
-        <Link href={`/products/${id}`}>
-          <Button variant="ghost" size="icon"><ArrowLeft className="w-5 h-5" /></Button>
-        </Link>
+        <Button asChild variant="ghost" size="icon" aria-label="Go back"><Link href={`/products/${id}`}><ArrowLeft className="w-5 h-5" /></Link></Button>
         <h1 className="text-2xl font-bold">Edit Product: {productSku}</h1>
       </div>
 
@@ -204,9 +202,7 @@ export default function EditProductPage() {
           </div>
 
           <div className="flex justify-end gap-4">
-            <Link href={`/products/${id}`}>
-              <Button type="button" variant="outline">Cancel</Button>
-            </Link>
+            <Button asChild variant="outline"><Link href={`/products/${id}`}>Cancel</Link></Button>
             <Button type="submit" disabled={saving}>
               {saving ? "Updating..." : "Update Product"}
             </Button>

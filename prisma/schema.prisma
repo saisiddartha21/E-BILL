@@ -224,7 +224,7 @@ model SalesInvoice {
   id               String   @id @default(cuid())
   invoiceNumber    String   @unique
   invoiceDate      DateTime @default(now())
-  
+
   // Customer details (denormalized for cash customers)
   customerId       String?
   customer         Customer? @relation(fields: [customerId], references: [id])
@@ -234,12 +234,12 @@ model SalesInvoice {
   customerGstin    String   @default("")
   customerState    String   @default("Telangana")
   customerStateCode String  @default("36")
-  
+
   // Shipping
   shippingAddress  String   @default("")
   placeOfSupply    String   @default("36-Telangana")
   isInterState     Boolean  @default(false)
-  
+
   // Amounts
   subtotal         Float    @default(0)
   itemDiscount     Float    @default(0)  // Sum of item-wise discounts
@@ -254,17 +254,17 @@ model SalesInvoice {
   roundOff         Float    @default(0)
   grandTotal       Float    @default(0)
   amountInWords    String   @default("")
-  
+
   // Payment
   paymentMode      String   @default("CASH")
   paymentStatus    String   @default("PAID") // PAID | PARTIAL | PENDING
   paidAmount       Float    @default(0)
   balanceAmount    Float    @default(0)
-  
+
   // Status
   status           String   @default("ACTIVE") // ACTIVE | CANCELLED
   cancelReason     String   @default("")
-  
+
   // E-Invoice
   eInvoiceStatus   String   @default("NOT_GENERATED") // NOT_GENERATED | READY | SUBMITTED | GENERATED | FAILED | CANCELLED
   irnNumber        String   @default("")
@@ -272,7 +272,7 @@ model SalesInvoice {
   ackDate          String   @default("")
   signedQrCode     String   @default("")
   eInvoiceError    String   @default("")
-  
+
   // E-Way Bill
   eWayBillStatus   String   @default("NOT_GENERATED") // NOT_GENERATED | DRAFT | READY | GENERATED | FAILED | CANCELLED | EXPIRED
   eWayBillNumber   String   @default("")
@@ -285,14 +285,14 @@ model SalesInvoice {
   vehicleType      String   @default("") // REGULAR | OVER DIMENSIONAL CARGO
   approxDistance   Float    @default(0)
   eWayBillError    String   @default("")
-  
+
   notes            String   @default("")
-  
+
   createdById      String
   createdBy        User     @relation(fields: [createdById], references: [id])
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
-  
+
   items            SalesInvoiceItem[]
   payments         Payment[]
   salesReturns     SalesReturn[]
@@ -302,8 +302,8 @@ model SalesInvoiceItem {
   id             String       @id @default(cuid())
   invoiceId      String
   invoice        SalesInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
-  productId      String
-  product        Product      @relation(fields: [productId], references: [id])
+  productId      String?
+  product        Product?     @relation(fields: [productId], references: [id])
   productName    String
   hsnCode        String       @default("")
   unit           String       @default("NOS")
@@ -334,14 +334,14 @@ model Payment {
   paymentType  String        @default("RECEIVED") // RECEIVED (from customer) | MADE (to supplier)
   referenceNo  String        @default("")
   notes        String        @default("")
-  
+
   customerId   String?
   customer     Customer?     @relation(fields: [customerId], references: [id])
   supplierId   String?
   supplier     Supplier?     @relation(fields: [supplierId], references: [id])
   invoiceId    String?
   invoice      SalesInvoice? @relation(fields: [invoiceId], references: [id])
-  
+
   createdAt    DateTime      @default(now())
 }
 
@@ -361,10 +361,10 @@ model StockMovement {
   quantityOut     Float    @default(0)
   balanceAfter    Float    @default(0)
   notes           String   @default("")
-  
+
   userId          String?
   user            User?    @relation(fields: [userId], references: [id])
-  
+
   createdAt       DateTime @default(now())
 }
 
@@ -379,7 +379,7 @@ model SalesReturn {
   invoice          SalesInvoice  @relation(fields: [invoiceId], references: [id])
   customerId       String?
   customer         Customer?     @relation(fields: [customerId], references: [id])
-  
+
   subtotal         Float         @default(0)
   taxableAmount    Float         @default(0)
   cgstTotal        Float         @default(0)
@@ -389,10 +389,10 @@ model SalesReturn {
   grandTotal       Float         @default(0)
   reason           String        @default("")
   notes            String        @default("")
-  
+
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
-  
+
   items            SalesReturnItem[]
 }
 
@@ -424,7 +424,7 @@ model PurchaseReturn {
   purchase         Purchase @relation(fields: [purchaseId], references: [id])
   supplierId       String
   supplier         Supplier @relation(fields: [supplierId], references: [id])
-  
+
   subtotal         Float    @default(0)
   taxableAmount    Float    @default(0)
   cgstTotal        Float    @default(0)
@@ -434,10 +434,10 @@ model PurchaseReturn {
   grandTotal       Float    @default(0)
   reason           String   @default("")
   notes            String   @default("")
-  
+
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
-  
+
   items            PurchaseReturnItem[]
 }
 
@@ -475,7 +475,7 @@ model EInvoiceRecord {
   cancelReason    String   @default("")
   cancelDate      String   @default("")
   errorMessage    String   @default("")
-  
+
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 }
@@ -502,7 +502,7 @@ model EWayBillRecord {
   approxDistance   Float    @default(0)
   transDocNumber  String   @default("")
   transDocDate    String   @default("")
-  
+
   requestPayload  String   @default("")
   responsePayload String   @default("")
   ewayBillNumber  String   @default("")
@@ -511,7 +511,7 @@ model EWayBillRecord {
   cancelReason    String   @default("")
   cancelDate      String   @default("")
   errorMessage    String   @default("")
-  
+
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 }
@@ -527,7 +527,7 @@ model Expense {
   description  String   @default("")
   paymentMode  String   @default("CASH")
   referenceNo  String   @default("")
-  
+
   createdAt    DateTime @default(now())
 }
 

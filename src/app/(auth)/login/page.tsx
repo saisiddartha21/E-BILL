@@ -22,7 +22,7 @@ export default function LoginPage() {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  
+
   const {
     register,
     handleSubmit,
@@ -55,8 +55,7 @@ export default function LoginPage() {
         return;
       }
 
-      router.push('/');
-      router.refresh();
+      window.location.assign('/');
     } catch (err: any) {
       setError(err?.message || 'An unexpected error occurred. Please try again.');
     }
@@ -76,14 +75,14 @@ export default function LoginPage() {
             SRI VAISHNAVI TRADERS
           </CardTitle>
           <CardDescription className="text-xs text-slate-500 font-medium">
-            Plumbing & Sanitary Industrial Billing System
+            Plumbing & Sanitary Billing System
           </CardDescription>
         </CardHeader>
 
         <form onSubmit={handleSubmit(onSubmit)}>
           <CardContent className="space-y-4 px-6 pt-4">
             {error && (
-              <div className="p-3 text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg">
+              <div role="alert" className="p-3 text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg">
                 {error}
               </div>
             )}
@@ -124,7 +123,7 @@ export default function LoginPage() {
                 />
                 <button
                   type="button"
-                  onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 transition-colors focus:outline-none"
                 >
                   {showPassword ? (

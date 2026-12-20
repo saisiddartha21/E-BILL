@@ -95,9 +95,7 @@ export default function NewProductPage() {
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       <div className="flex items-center gap-4">
-        <Link href="/products">
-          <Button variant="ghost" size="icon"><ArrowLeft className="w-5 h-5" /></Button>
-        </Link>
+        <Button asChild variant="ghost" size="icon" aria-label="Go back"><Link href="/products"><ArrowLeft className="w-5 h-5" /></Link></Button>
         <h1 className="text-2xl font-bold">Add New Product</h1>
       </div>
 
@@ -199,9 +197,7 @@ export default function NewProductPage() {
           </div>
 
           <div className="flex justify-end gap-4">
-            <Link href="/products">
-              <Button type="button" variant="outline">Cancel</Button>
-            </Link>
+            <Button asChild variant="outline"><Link href="/products">Cancel</Link></Button>
             <Button type="submit" disabled={loading}>
               {loading ? "Saving..." : "Save Product"}
             </Button>

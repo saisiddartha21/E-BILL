@@ -62,11 +62,9 @@ export default function InvoicesPage() {
     <div className="p-6 space-y-6">
       <div className="flex justify-between items-center">
         <h1 className="text-3xl font-bold tracking-tight">Invoices</h1>
-        <Link href="/invoices/new">
-          <Button className="bg-primary text-white">
+        <Button asChild className="bg-primary text-white"><Link href="/invoices/new">
             <Plus className="mr-2 h-4 w-4" /> New Invoice
-          </Button>
-        </Link>
+          </Link></Button>
       </div>
 
       <Card>

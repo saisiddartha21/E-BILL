@@ -1,12 +1,11 @@
 'use client';
-
-import React from 'react';
-
+import ReportTable from '@/components/reports/ReportTable';
 export default function CustomerReportsPage() {
-  return (
-    <div className="space-y-6">
-      <h2 className="text-3xl font-bold tracking-tight">Customer Reports</h2>
-      <p>Customer outstanding and statements to be displayed here.</p>
-    </div>
-  );
+  return <ReportTable title="Customer Reports" description="Sales, payments and outstanding balance by customer." type="customers" columns={[
+    { key: 'name', label: 'Customer' }, { key: 'mobile', label: 'Mobile' }, { key: 'gstin', label: 'GSTIN' },
+    { key: 'invoiceCount', label: 'Invoices', align: 'center', format: 'number' },
+    { key: 'totalSales', label: 'Total Sales', align: 'right', format: 'currency' },
+    { key: 'totalPaid', label: 'Paid', align: 'right', format: 'currency' },
+    { key: 'outstanding', label: 'Outstanding', align: 'right', format: 'currency' },
+  ]} />;
 }

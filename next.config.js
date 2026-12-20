@@ -1,10 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  outputFileTracingIncludes: {
-    '/api/**/*': ['./prisma/dev.db'],
-  },
   experimental: {
     serverComponentsExternalPackages: ['pdfmake'],
+    outputFileTracingIncludes: {
+      '/api/**/*': ['./prisma/dev.db'],
+    },
   },
   webpack: (config, { isServer }) => {
     if (!isServer) {

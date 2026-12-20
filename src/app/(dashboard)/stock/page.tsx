@@ -6,12 +6,14 @@ import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import toast from 'react-hot-toast';
+import { formatCurrency, formatDate, humanizeLabel, isLowStock } from '@/lib/utils';
 
 export default function StockPage() {
   const [products, setProducts] = useState<any[]>([]);
   const [movements, setMovements] = useState<any[]>([]);
   const [tab, setTab] = useState<'current' | 'movements' | 'low'>('current');
   const [search, setSearch] = useState('');
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     fetchStock();
@@ -19,28 +21,35 @@ export default function StockPage() {
   }, [search]);
 
   const fetchStock = async () => {
-    const res = await fetch(`/api/stock?search=${search}`);
-    const data = await res.json();
-    setProducts(data || []);
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/stock?search=${encodeURIComponent(search)}`);
+      const data = await res.json();
+      if (!res.ok || !Array.isArray(data)) throw new Error(data?.error || 'Failed to load stock');
+      setProducts(data);
+    } catch (error: any) { toast.error(error.message); setProducts([]); }
+    finally { setLoading(false); }
   };
 
   const fetchMovements = async () => {
-    const res = await fetch('/api/stock?movements=true');
-    const data = await res.json();
-    setMovements(data || []);
+    try {
+      const res = await fetch('/api/stock?movements=true');
+      const data = await res.json();
+      setMovements(Array.isArray(data) ? data : []);
+    } catch { setMovements([]); }
   };
 
-  const lowStockProducts = products.filter(p => p.currentStock <= p.minStockLevel);
+  const lowStockProducts = products.filter(isLowStock);
   const outOfStock = products.filter(p => p.currentStock <= 0);
   const totalValue = products.reduce((acc, p) => acc + (p.currentStock * p.purchasePrice), 0);
 
   const displayProducts = tab === 'low' ? lowStockProducts : products;
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="space-y-6">
       <h1 className="text-3xl font-bold">Stock Management</h1>
 
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div className="bg-white p-4 rounded-lg border shadow-sm">
           <p className="text-sm text-gray-500">Total Products</p>
           <p className="text-2xl font-bold">{products.length}</p>
@@ -55,7 +64,7 @@ export default function StockPage() {
         </div>
         <div className="bg-white p-4 rounded-lg border shadow-sm">
           <p className="text-sm text-gray-500">Total Stock Value</p>
-          <p className="text-2xl font-bold">₹{totalValue.toFixed(2)}</p>
+          <p className="text-2xl font-bold">{formatCurrency(totalValue)}</p>
         </div>
       </div>
 
@@ -67,8 +76,8 @@ export default function StockPage() {
 
       {(tab === 'current' || tab === 'low') && (
         <div className="space-y-4">
-          <Input placeholder="Search products..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-72" />
-          <div className="bg-white rounded-lg border shadow-sm overflow-hidden">
+          <Input aria-label="Search products" placeholder="Search products..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-72" />
+          <div className="overflow-x-auto rounded-lg border bg-white shadow-sm">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -81,7 +90,7 @@ export default function StockPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {displayProducts.map(p => (
+                {loading ? (<TableRow><TableCell colSpan={6} className="py-10 text-center text-slate-500">Loading stock…</TableCell></TableRow>) : displayProducts.length === 0 ? (<TableRow><TableCell colSpan={6} className="py-10 text-center text-slate-500">No products found.</TableCell></TableRow>) : displayProducts.map(p => (
                   <TableRow key={p.id}>
                     <TableCell className="font-medium">{p.name}</TableCell>
                     <TableCell>{p.sku}</TableCell>
@@ -89,8 +98,8 @@ export default function StockPage() {
                     <TableCell>{p.currentStock} {p.unit}</TableCell>
                     <TableCell>{p.minStockLevel}</TableCell>
                     <TableCell>
-                      {p.currentStock <= 0 ? <Badge variant="destructive">Out of Stock</Badge> : 
-                       p.currentStock <= p.minStockLevel ? <Badge variant="secondary" className="bg-yellow-100 text-yellow-800">Low Stock</Badge> : 
+                      {p.currentStock <= 0 ? <Badge variant="destructive">Out of Stock</Badge> :
+                       isLowStock(p) ? <Badge variant="secondary" className="bg-yellow-100 text-yellow-800">Low Stock</Badge> :
                        <Badge variant="default" className="bg-green-100 text-green-800 hover:bg-green-200">OK</Badge>}
                     </TableCell>
                   </TableRow>
@@ -102,7 +111,7 @@ export default function StockPage() {
       )}
 
       {tab === 'movements' && (
-        <div className="bg-white rounded-lg border shadow-sm overflow-hidden">
+        <div className="overflow-x-auto rounded-lg border bg-white shadow-sm">
           <Table>
             <TableHeader>
               <TableRow>
@@ -116,12 +125,12 @@ export default function StockPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {movements.map(m => (
+              {movements.length === 0 ? (<TableRow><TableCell colSpan={7} className="py-10 text-center text-slate-500">No stock movements yet.</TableCell></TableRow>) : movements.map(m => (
                 <TableRow key={m.id}>
-                  <TableCell>{new Date(m.movementDate).toLocaleDateString()}</TableCell>
+                  <TableCell>{formatDate(m.movementDate)}</TableCell>
                   <TableCell>{m.product?.name}</TableCell>
-                  <TableCell><Badge variant="outline">{m.transactionType}</Badge></TableCell>
-                  <TableCell>{m.referenceNumber || m.referenceType}</TableCell>
+                  <TableCell><Badge variant="outline">{humanizeLabel(m.transactionType)}</Badge></TableCell>
+                  <TableCell>{m.referenceNumber || humanizeLabel(m.referenceType)}</TableCell>
                   <TableCell className="text-green-600">{m.quantityIn > 0 ? `+${m.quantityIn}` : '-'}</TableCell>
                   <TableCell className="text-red-600">{m.quantityOut > 0 ? `-${m.quantityOut}` : '-'}</TableCell>
                   <TableCell className="font-bold">{m.balanceAfter}</TableCell>

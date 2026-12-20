@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, Search, Eye, Edit, DollarSign } from 'lucide-react';
+import { Plus, Search, Eye, Edit, IndianRupee } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
 import debounce from 'lodash/debounce';
 
@@ -56,9 +56,7 @@ export default function CustomersPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <h1 className="text-2xl font-bold tracking-tight">Customers</h1>
-        <Link href="/customers/new">
-          <Button><Plus className="mr-2 h-4 w-4" /> Add Customer</Button>
-        </Link>
+        <Button asChild><Link href="/customers/new"><Plus className="mr-2 h-4 w-4" /> Add Customer</Link></Button>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-4">
@@ -90,9 +88,7 @@ export default function CustomersPage() {
       ) : customers.length === 0 ? (
         <Card className="flex flex-col items-center justify-center p-12">
           <p className="text-muted-foreground mb-4">No customers found</p>
-          <Link href="/customers/new">
-            <Button variant="outline">Add Customer</Button>
-          </Link>
+          <Button asChild variant="outline"><Link href="/customers/new">Add Customer</Link></Button>
         </Card>
       ) : (
         <>
@@ -124,14 +120,14 @@ export default function CustomersPage() {
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
-                        <Button variant="ghost" size="icon" onClick={() => router.push(`/customers/${c.id}`)}>
+                        <Button variant="ghost" size="icon" aria-label={`View ${c.name}`} onClick={() => router.push(`/customers/${c.id}`)}>
                           <Eye className="h-4 w-4" />
                         </Button>
-                        <Button variant="ghost" size="icon" onClick={() => router.push(`/customers/${c.id}/edit`)}>
+                        <Button variant="ghost" size="icon" aria-label={`Edit ${c.name}`} onClick={() => router.push(`/customers/${c.id}/edit`)}>
                           <Edit className="h-4 w-4" />
                         </Button>
-                        <Button variant="ghost" size="icon" title="Record Payment" onClick={() => router.push(`/customers/${c.id}`)}>
-                          <DollarSign className="h-4 w-4" />
+                        <Button variant="ghost" size="icon" title="Record Payment" aria-label={`Record payment for ${c.name}`} onClick={() => router.push(`/customers/${c.id}`)}>
+                          <IndianRupee className="h-4 w-4" />
                         </Button>
                       </div>
                     </TableCell>
@@ -140,7 +136,7 @@ export default function CustomersPage() {
               </TableBody>
             </Table>
           </div>
-          
+
           <div className="md:hidden space-y-4">
             {customers.map((c: any) => (
               <Card key={c.id}>

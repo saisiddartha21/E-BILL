@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { CreditCard, Plus, ArrowLeft, DollarSign } from 'lucide-react';
+import { IndianRupee, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -41,22 +41,21 @@ export default function PaymentsPage() {
   }, [page, filterType]);
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-3xl font-bold flex items-center gap-2">
-            <DollarSign className="h-8 w-8" /> Payments
+            <IndianRupee className="h-8 w-8" /> Payments
           </h1>
           <p className="text-muted-foreground">Manage incoming and outgoing payments</p>
         </div>
-        <Link href="/payments/new">
-          <Button><Plus className="h-4 w-4 mr-2" /> Record Payment</Button>
-        </Link>
+        <Button asChild><Link href="/payments/new"><Plus className="h-4 w-4 mr-2" /> Record Payment</Link></Button>
       </div>
 
       <Card className="p-4">
         <div className="flex items-center gap-2 mb-4">
-          <select 
+          <label htmlFor="payment-type-filter" className="text-sm font-medium text-slate-700">Payment type</label>
+          <select id="payment-type-filter"
             className="p-2 border rounded-md"
             value={filterType}
             onChange={(e) => {
@@ -98,7 +97,7 @@ export default function PaymentsPage() {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      {payment.paymentType === 'RECEIVED' ? payment.customer?.name : payment.supplier?.name}
+                      {payment.paymentType === 'RECEIVED' ? (payment.customer?.name || payment.invoice?.customerName || 'Cash Customer') : (payment.supplier?.name || '—')}
                     </TableCell>
                     <TableCell>
                       {payment.invoice?.invoiceNumber || payment.referenceNo || '-'}

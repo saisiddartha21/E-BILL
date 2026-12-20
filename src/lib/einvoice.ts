@@ -131,18 +131,18 @@ export async function getEInvoiceStatus(invoiceId: string) {
 export async function submitEInvoice(payload: any, credentials: any = null) {
   // Check for credentials in env vars
   const hasConfiguredCredentials = process.env.EINVOICE_CLIENT_ID && process.env.EINVOICE_CLIENT_SECRET;
-  
+
   if (!hasConfiguredCredentials && !credentials) {
-    return { 
-      success: false, 
-      error: 'E-Invoice integration is not configured. Please configure API credentials in environment variables.' 
+    return {
+      success: false,
+      error: 'E-Invoice integration is not configured. Please ask your administrator to complete the authorized provider setup.'
     };
   }
 
   // Real implementation would make HTTP call to IRP/GSP here
   // For safety as per instructions: NEVER generate fake IRN numbers
-  return { 
-    success: false, 
-    error: 'E-Invoice submission API endpoint not connected. Payload generated successfully.' 
+  return {
+    success: false,
+    error: 'E-Invoice submission API endpoint not connected. Payload generated successfully.'
   };
 }

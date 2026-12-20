@@ -16,7 +16,7 @@ export default function CategoriesPage() {
   const [loading, setLoading] = useState(true);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<any>(null);
-  
+
   const [formData, setFormData] = useState({ name: "", description: "" });
 
   useEffect(() => {
@@ -45,7 +45,7 @@ export default function CategoriesPage() {
     try {
       const url = editingCategory ? `/api/categories/${editingCategory.id}` : "/api/categories";
       const method = editingCategory ? "PUT" : "POST";
-      
+
       const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
@@ -96,12 +96,10 @@ export default function CategoriesPage() {
     <div className="space-y-6 max-w-5xl mx-auto">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <Link href="/products">
-            <Button variant="ghost" size="icon"><ArrowLeft className="w-5 h-5" /></Button>
-          </Link>
+          <Button asChild variant="ghost" size="icon" aria-label="Go back"><Link href="/products"><ArrowLeft className="w-5 h-5" /></Link></Button>
           <h1 className="text-2xl font-bold">Manage Categories</h1>
         </div>
-        
+
         <Dialog open={isDialogOpen} onOpenChange={(open) => {
           setIsDialogOpen(open);
           if (!open) {
@@ -121,19 +119,19 @@ export default function CategoriesPage() {
             <form onSubmit={handleSubmit} className="space-y-4 pt-4">
               <div className="space-y-2">
                 <Label>Category Name *</Label>
-                <Input 
-                  value={formData.name} 
+                <Input
+                  value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  placeholder="e.g. Electronics" 
+                  placeholder="e.g. Electronics"
                   required
                 />
               </div>
               <div className="space-y-2">
                 <Label>Description</Label>
-                <Input 
-                  value={formData.description} 
+                <Input
+                  value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  placeholder="Optional description" 
+                  placeholder="Optional description"
                 />
               </div>
               <div className="flex justify-end gap-2 pt-4">
@@ -171,12 +169,12 @@ export default function CategoriesPage() {
                     <TableCell className="text-center">{c._count?.products || 0}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
-                        <Button variant="ghost" size="icon" onClick={() => openDialogForEdit(c)}>
+                        <Button variant="ghost" size="icon" aria-label={`Edit ${c.name}`} onClick={() => openDialogForEdit(c)}>
                           <Edit className="w-4 h-4" />
                         </Button>
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
+                        <Button
+                          variant="ghost"
+                          size="icon" aria-label={`Delete ${c.name}`}
                           className="text-red-500 hover:text-red-700"
                           onClick={() => handleDelete(c.id, c._count?.products || 0)}
                           disabled={(c._count?.products || 0) > 0}

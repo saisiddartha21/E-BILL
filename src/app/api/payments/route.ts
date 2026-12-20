@@ -9,9 +9,9 @@ export async function GET(request: Request) {
     const supplierId = searchParams.get('supplierId');
     const page = parseInt(searchParams.get('page') || '1');
     const limit = parseInt(searchParams.get('limit') || '10');
-    
+
     const skip = (page - 1) * limit;
-    
+
     const where: any = {};
     if (paymentType) where.paymentType = paymentType;
     if (customerId) where.customerId = customerId;
@@ -26,7 +26,7 @@ export async function GET(request: Request) {
         include: {
           customer: { select: { name: true, mobile: true } },
           supplier: { select: { name: true, mobile: true } },
-          invoice: { select: { invoiceNumber: true } }
+          invoice: { select: { invoiceNumber: true, customerName: true } }
         }
       }),
       prisma.payment.count({ where })

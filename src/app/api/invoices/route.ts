@@ -4,11 +4,11 @@ import { z } from 'zod';
 
 const itemSchema = z.object({
   productId: z.string().nullable().optional(),
-  productName: z.string(),
+  productName: z.string().trim().min(1, 'Item description is required'),
   hsnCode: z.string().nullable().optional(),
   unit: z.string().nullable().optional(),
   quantity: z.number().positive(),
-  rate: z.number().nonnegative(),
+  rate: z.number().positive('Rate must be greater than zero'),
   mrp: z.number().nonnegative().optional(),
   discountPercent: z.number().min(0).max(100).default(0),
   discountAmount: z.number().nonnegative().default(0),
@@ -107,8 +107,11 @@ export async function POST(request: Request) {
     }
 
     const createdInvoice = await prisma.$transaction(async (tx) => {
-      const settings = await tx.companySettings.findUnique({ where: { id: 'default' } });
-      if (!settings) throw new Error("Company settings not found");
+      const settings = await tx.companySettings.upsert({
+        where: { id: 'default' },
+        update: {},
+        create: { id: 'default', companyName: 'SRI VAISHNAVI TRADERS' },
+      });
 
       const now = data.invoiceDate ? new Date(data.invoiceDate) : new Date();
       const currentMonth = now.getMonth() + 1;
@@ -120,23 +123,20 @@ export async function POST(request: Request) {
         fy = `${(currentYear - 1).toString().slice(-2)}-${currentYear.toString().slice(-2)}`;
       }
 
-      let invoiceNumber = data.invoiceNumber?.trim();
-      if (!invoiceNumber) {
-        const nextInvoiceNo = settings.currentInvoiceNo + 1;
-        const paddedNumber = nextInvoiceNo.toString().padStart(4, '0');
-        invoiceNumber = `${settings.invoicePrefix}/${fy}/${paddedNumber}`;
-
-        await tx.companySettings.update({
-          where: { id: 'default' },
-          data: { currentInvoiceNo: nextInvoiceNo }
-        });
-      }
+      // Always generate on the server and advance the counter in the same
+      // transaction. Client-supplied numbers caused duplicates / stale counters.
+      const nextInvoiceNo = Math.max(settings.currentInvoiceNo, settings.startingInvoiceNo - 1) + 1;
+      const paddedNumber = nextInvoiceNo.toString().padStart(4, '0');
+      const invoiceNumber = `${settings.invoicePrefix || 'SVE'}/${fy}/${paddedNumber}`;
+      await tx.companySettings.update({
+        where: { id: 'default' },
+        data: { currentInvoiceNo: nextInvoiceNo }
+      });
 
       const isInterState = settings.stateCode !== (data.customerStateCode || settings.stateCode);
       let subtotal = 0;
       let totalItemDiscount = 0;
-      
-      const defaultProduct = await tx.product.findFirst();
+
       const invoiceItems: any[] = [];
 
       for (const item of data.items) {
@@ -144,16 +144,17 @@ export async function POST(request: Request) {
         if (item.productId) {
           product = await tx.product.findUnique({ where: { id: item.productId } });
         }
-        
+
+        if (item.productId && !product) throw new Error('Selected product was not found. Please search and select it again.');
         if (product && !settings.enableNegativeStock && product.currentStock < item.quantity) {
           throw new Error(`Insufficient stock for product ${product.name}`);
         }
 
-        const effectiveProductId = product?.id || item.productId || defaultProduct?.id || '';
+        const effectiveProductId = product?.id || null;
 
         const discountAmount = item.discountAmount;
         const taxableAmount = (item.quantity * item.rate) - discountAmount;
-        
+
         let cgstRate = 0, sgstRate = 0, igstRate = 0;
         let cgstAmount = 0, sgstAmount = 0, igstAmount = 0;
 
@@ -239,7 +240,7 @@ export async function POST(request: Request) {
       const totalBeforeRound = overallTaxable + totalTax;
       const grandTotal = Math.round(totalBeforeRound);
       const roundOff = grandTotal - totalBeforeRound;
-      
+
       let paymentStatus = 'PENDING';
       if (data.paymentMode !== 'CREDIT') {
         if (data.paidAmount >= grandTotal) paymentStatus = 'PAID';

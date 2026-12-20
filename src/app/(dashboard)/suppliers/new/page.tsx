@@ -69,9 +69,7 @@ export default function NewSupplierPage() {
   return (
     <div className="p-6 max-w-4xl mx-auto space-y-6">
       <div className="flex items-center gap-4">
-        <Link href="/suppliers">
-          <Button variant="ghost" size="icon"><ArrowLeft className="h-5 w-5" /></Button>
-        </Link>
+        <Button asChild variant="ghost" size="icon" aria-label="Go back"><Link href="/suppliers"><ArrowLeft className="h-5 w-5" /></Link></Button>
         <div>
           <h1 className="text-3xl font-bold">Add Supplier</h1>
           <p className="text-muted-foreground">Create a new supplier profile</p>
@@ -86,7 +84,7 @@ export default function NewSupplierPage() {
               <Input {...register('name')} placeholder="e.g. ABC Traders" />
               {errors.name && <p className="text-red-500 text-sm">{errors.name.message}</p>}
             </div>
-            
+
             <div className="space-y-2">
               <Label>Contact Person</Label>
               <Input {...register('contactPerson')} placeholder="e.g. Rahul Kumar" />
@@ -147,9 +145,7 @@ export default function NewSupplierPage() {
           </div>
 
           <div className="flex justify-end gap-4">
-            <Link href="/suppliers">
-              <Button variant="outline" type="button">Cancel</Button>
-            </Link>
+            <Button asChild variant="outline"><Link href="/suppliers">Cancel</Link></Button>
             <Button type="submit" disabled={loading}>
               {loading ? 'Saving...' : 'Save Supplier'}
             </Button>

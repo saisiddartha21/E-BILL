@@ -10,11 +10,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import toast from 'react-hot-toast';
+import { amountToWords } from '@/lib/amount-to-words';
+import { formatCurrency } from '@/lib/utils';
 
 export default function NewInvoicePage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  
+
   // Header Details
   const [invoiceNumber, setInvoiceNumber] = useState('');
   const [invoiceDate, setInvoiceDate] = useState(new Date().toISOString().split('T')[0]);
@@ -25,22 +27,22 @@ export default function NewInvoicePage() {
   const [customer, setCustomer] = useState({
     id: null as string | null,
     name: 'Cash Customer',
-    mobile: 'N/A',
+    mobile: '',
     address: '',
-    gstin: 'URD',
+    gstin: '',
     state: 'Telangana',
     stateCode: '36'
   });
-  
+
   // Items
   const [items, setItems] = useState<any[]>([
     {
       productId: null,
-      productName: 'SWR Pipe 4" x 3m',
-      hsnCode: '3917',
+      productName: '',
+      hsnCode: '',
       unit: 'NOS',
-      quantity: 30,
-      rate: 480.00,
+      quantity: 1,
+      rate: 0,
       gstRate: 18,
       discountPercent: 0
     }
@@ -68,7 +70,7 @@ export default function NewInvoicePage() {
           setInvoiceNumber(`${settings.invoicePrefix || 'SVE'}/${fy}/${padded}`);
         }
       } catch (e) {
-        setInvoiceNumber('SVE/26-27/0001');
+        setInvoiceNumber('');
       }
     }
     fetchNextNumber();
@@ -147,11 +149,11 @@ export default function NewInvoicePage() {
   const addBlankItem = () => {
     setItems([...items, {
       productId: null,
-      productName: 'New Item Description',
-      hsnCode: '3917',
+      productName: '',
+      hsnCode: '',
       unit: 'NOS',
       quantity: 1,
-      rate: 100,
+      rate: 0,
       gstRate: 18,
       discountPercent: 0
     }]);
@@ -169,10 +171,12 @@ export default function NewInvoicePage() {
 
   const handleSave = async () => {
     if (items.length === 0) return toast.error('Please add at least one item');
+    if (!customer.name.trim()) return toast.error('Customer name is required');
+    const invalidItem = items.findIndex((item) => !String(item.productName || '').trim() || Number(item.quantity) <= 0 || Number(item.rate) <= 0);
+    if (invalidItem >= 0) return toast.error(`Item ${invalidItem + 1}: enter description, quantity and rate`);
     setLoading(true);
-    
+
     const payload = {
-      invoiceNumber,
       invoiceDate,
       placeOfSupply,
       customerId: customer.id,
@@ -202,12 +206,12 @@ export default function NewInvoicePage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
-      
+
       if (!res.ok) {
         const err = await res.json();
         throw new Error(err.error || 'Failed to save invoice');
       }
-      
+
       const savedInvoice = await res.json();
       toast.success('Invoice created successfully!');
       router.push(`/invoices/${savedInvoice.id}`);
@@ -218,16 +222,16 @@ export default function NewInvoicePage() {
   };
 
   return (
-    <div className="p-4 space-y-6 max-w-7xl mx-auto">
+    <div className="space-y-6 max-w-7xl mx-auto">
       {/* Top Action Bar */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-900/80 p-4 rounded-2xl border border-white/10 backdrop-blur-xl text-white shadow-xl">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-4 rounded-xl border border-slate-200 text-slate-900 shadow-sm">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Create Tax Invoice</h1>
-          <p className="text-xs text-slate-400">Complete control over every header, customer, and itemized field</p>
+          <p className="text-xs text-slate-500">Enter customer and item details. Invoice number is generated automatically on save. over every header, customer, and itemized field</p>
         </div>
         <div className="flex gap-3">
-          <Button variant="outline" className="border-slate-700 text-slate-300 hover:bg-slate-800" onClick={() => router.back()}>Cancel</Button>
-          <Button onClick={handleSave} disabled={loading || items.length === 0} className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-white font-bold shadow-glow-gold">
+          <Button variant="outline" className="border-slate-300 text-slate-700 hover:bg-slate-50" onClick={() => router.back()}>Cancel</Button>
+          <Button onClick={handleSave} disabled={loading || items.length === 0} className="bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-sm">
             {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Save & Generate Invoice'}
           </Button>
         </div>
@@ -237,40 +241,40 @@ export default function NewInvoicePage() {
         {/* Main Entry Area */}
         <div className="lg:col-span-8 space-y-6">
           {/* Header Controls (Invoice No, Date, Place of Supply) */}
-          <Card className="bg-slate-900/70 border-white/10 text-white backdrop-blur-xl">
-            <CardHeader className="pb-3 border-b border-white/5">
-              <CardTitle className="text-base font-bold text-amber-400 flex items-center gap-2">
+          <Card className="bg-white border-slate-200 text-slate-900 shadow-sm">
+            <CardHeader className="pb-3 border-b border-slate-100">
+              <CardTitle className="text-base font-bold text-blue-700 flex items-center gap-2">
                 <Sparkles size={16} /> 1. Invoice Header Details
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="space-y-1.5">
-                <Label className="text-xs text-slate-300 font-semibold">Invoice Number</Label>
-                <Input value={invoiceNumber} onChange={e => setInvoiceNumber(e.target.value)} placeholder="SVE/26-27/0002" className="bg-slate-800/80 border-slate-700 text-white font-mono font-bold" />
+                <Label className="text-xs text-slate-600 font-semibold">Invoice Number</Label>
+                <Input value={invoiceNumber} readOnly aria-readonly="true" placeholder="Generated on save" className="bg-slate-100 border-slate-300 text-slate-900 font-mono font-bold" />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs text-slate-300 font-semibold">Invoice Date</Label>
-                <Input type="date" value={invoiceDate} onChange={e => setInvoiceDate(e.target.value)} className="bg-slate-800/80 border-slate-700 text-white font-medium" />
+                <Label className="text-xs text-slate-600 font-semibold">Invoice Date</Label>
+                <Input type="date" value={invoiceDate} onChange={e => setInvoiceDate(e.target.value)} className="bg-white border-slate-300 text-slate-900 font-medium" />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs text-slate-300 font-semibold">Place of Supply</Label>
-                <Input value={placeOfSupply} onChange={e => setPlaceOfSupply(e.target.value)} placeholder="36-Telangana" className="bg-slate-800/80 border-slate-700 text-white font-medium" />
+                <Label className="text-xs text-slate-600 font-semibold">Place of Supply</Label>
+                <Input value={placeOfSupply} onChange={e => setPlaceOfSupply(e.target.value)} placeholder="36-Telangana" className="bg-white border-slate-300 text-slate-900 font-medium" />
               </div>
             </CardContent>
           </Card>
 
           {/* Billed To Customer Details */}
-          <Card className="bg-slate-900/70 border-white/10 text-white backdrop-blur-xl">
-            <CardHeader className="pb-3 border-b border-white/5">
-              <CardTitle className="text-base font-bold text-cyan-400">
+          <Card className="bg-white border-slate-200 text-slate-900 shadow-sm">
+            <CardHeader className="pb-3 border-b border-slate-100">
+              <CardTitle className="text-base font-bold text-blue-700">
                 2. Billed To Customer Details
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-4 space-y-4">
               <div className="flex gap-4 items-center">
-                <Select value={customerType} onValueChange={(val) => { setCustomerType(val); if(val==='CASH') setCustomer({...customer, name: 'Cash Customer', gstin: 'URD', mobile: 'N/A'}); }}>
-                  <SelectTrigger className="w-[180px] bg-slate-800/80 border-slate-700 text-white"><SelectValue placeholder="Customer Type" /></SelectTrigger>
-                  <SelectContent className="bg-slate-900 border-slate-700 text-white">
+                <Select value={customerType} onValueChange={(val) => { setCustomerType(val); if(val==='CASH') setCustomer({ ...customer, id: null, name: 'Cash Customer', gstin: '', mobile: '', address: '' }); }}>
+                  <SelectTrigger className="w-[180px] bg-white border-slate-300 text-slate-900"><SelectValue placeholder="Customer Type" /></SelectTrigger>
+                  <SelectContent className="bg-white border-slate-300 text-slate-900">
                     <SelectItem value="CASH">Walk-in / Cash Customer</SelectItem>
                     <SelectItem value="CUSTOM">Custom Billed To</SelectItem>
                   </SelectContent>
@@ -279,16 +283,16 @@ export default function NewInvoicePage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-slate-300 font-semibold">Customer Name</Label>
-                  <Input value={customer.name} onChange={e => setCustomer({...customer, name: e.target.value})} placeholder="Cash Customer" className="bg-slate-800/80 border-slate-700 text-white font-medium" />
+                  <Label className="text-xs text-slate-600 font-semibold">Customer Name</Label>
+                  <Input value={customer.name} onChange={e => setCustomer({...customer, name: e.target.value})} placeholder="Cash Customer" className="bg-white border-slate-300 text-slate-900 font-medium" />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-slate-300 font-semibold">GSTIN</Label>
-                  <Input value={customer.gstin} onChange={e => setCustomer({...customer, gstin: e.target.value})} placeholder="URD or 36AAAAA0000A1Z5" className="bg-slate-800/80 border-slate-700 text-white font-mono" />
+                  <Label className="text-xs text-slate-600 font-semibold">GSTIN</Label>
+                  <Input value={customer.gstin} onChange={e => setCustomer({...customer, gstin: e.target.value})} placeholder="Optional — e.g. 36AAAAA0000A1Z5" className="bg-white border-slate-300 text-slate-900 font-mono" />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-slate-300 font-semibold">Phone</Label>
-                  <Input value={customer.mobile} onChange={e => setCustomer({...customer, mobile: e.target.value})} placeholder="N/A or 9876543210" className="bg-slate-800/80 border-slate-700 text-white" />
+                  <Label className="text-xs text-slate-600 font-semibold">Phone</Label>
+                  <Input value={customer.mobile} onChange={e => setCustomer({...customer, mobile: e.target.value})} placeholder="Optional mobile number" className="bg-white border-slate-300 text-slate-900" />
                 </div>
               </div>
             </CardContent>
@@ -297,24 +301,24 @@ export default function NewInvoicePage() {
           {/* Product Search & Custom Item Adder */}
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-3 h-5 w-5 text-slate-400" />
-              <Input 
-                placeholder="Search catalog products..." 
-                className="pl-10 bg-slate-900/80 border-slate-700 text-white placeholder:text-slate-500 rounded-xl"
+              <Search className="absolute left-3 top-3 h-5 w-5 text-slate-500" />
+              <Input
+                placeholder="Search catalog products..."
+                className="pl-10 bg-white border-slate-300 text-slate-900 placeholder:text-slate-400 rounded-xl"
                 value={productSearch}
                 onChange={(e) => handleProductSearch(e.target.value)}
               />
               {searchResults.length > 0 && (
-                <div className="absolute top-12 left-0 w-full bg-slate-900 border border-slate-700 shadow-2xl z-30 max-h-[250px] overflow-y-auto rounded-xl">
+                <div className="absolute top-12 left-0 w-full bg-white border border-slate-200 shadow-xl z-30 max-h-[250px] overflow-y-auto rounded-xl">
                   {searchResults.map((p) => (
-                    <div key={p.id} className="p-3 border-b border-slate-800 hover:bg-slate-800/80 cursor-pointer flex justify-between items-center text-white" onClick={() => addItemFromCatalog(p)}>
+                    <div key={p.id} className="p-3 border-b border-slate-100 hover:bg-slate-50 cursor-pointer flex justify-between items-center text-slate-900" onClick={() => addItemFromCatalog(p)}>
                       <div>
                         <div className="font-semibold text-sm">{p.name}</div>
-                        <div className="text-xs text-slate-400">HSN: {p.hsnCode}</div>
+                        <div className="text-xs text-slate-500">HSN: {p.hsnCode}</div>
                       </div>
                       <div className="text-right">
-                        <div className="font-bold text-amber-400">₹{p.sellingPrice}</div>
-                        <div className="text-xs text-emerald-400">GST: {p.gstRate}%</div>
+                        <div className="font-bold text-blue-700">₹{p.sellingPrice}</div>
+                        <div className="text-xs text-blue-700">GST: {p.gstRate}%</div>
                       </div>
                     </div>
                   ))}
@@ -322,75 +326,78 @@ export default function NewInvoicePage() {
               )}
             </div>
 
-            <Button onClick={addBlankItem} variant="outline" className="border-cyan-500/40 text-cyan-300 hover:bg-cyan-950/50 rounded-xl">
+            <Button onClick={addBlankItem} variant="outline" className="border-blue-300 text-blue-700 hover:bg-blue-50 rounded-xl">
               <Plus className="mr-2 h-4 w-4" /> Add Blank Row
             </Button>
           </div>
 
           {/* Itemized Table */}
-          <Card className="bg-slate-900/70 border-white/10 text-white backdrop-blur-xl overflow-hidden">
-            <CardHeader className="pb-3 border-b border-white/5">
-              <CardTitle className="text-base font-bold text-emerald-400">
+          <Card className="bg-white border-slate-200 text-slate-900 shadow-sm overflow-hidden">
+            <CardHeader className="pb-3 border-b border-slate-100">
+              <CardTitle className="text-base font-bold text-blue-700">
                 3. Itemized Tax Invoice Table
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0 overflow-x-auto">
               <Table>
-                <TableHeader className="bg-white/5">
-                  <TableRow className="border-white/5 text-slate-400">
-                    <TableHead className="w-12 text-slate-300">#</TableHead>
-                    <TableHead className="min-w-[220px] text-slate-300">Description of Goods</TableHead>
-                    <TableHead className="w-[110px] text-slate-300">HSN/SAC</TableHead>
-                    <TableHead className="w-[90px] text-center text-slate-300">Qty</TableHead>
-                    <TableHead className="w-[110px] text-right text-slate-300">Rate</TableHead>
-                    <TableHead className="w-[90px] text-center text-slate-300">GST %</TableHead>
-                    <TableHead className="w-[120px] text-right text-slate-300 font-bold">Total</TableHead>
+                <TableHeader className="bg-slate-50">
+                  <TableRow className="border-slate-100 text-slate-500">
+                    <TableHead className="w-12 text-slate-600">#</TableHead>
+                    <TableHead className="min-w-[220px] text-slate-600">Description of Goods</TableHead>
+                    <TableHead className="w-[110px] text-slate-600">HSN/SAC</TableHead>
+                    <TableHead className="w-[110px] text-center text-slate-600">Qty</TableHead>
+                    <TableHead className="w-[140px] text-right text-slate-600">Rate (₹)</TableHead>
+                    <TableHead className="w-[90px] text-center text-slate-600">GST %</TableHead>
+                    <TableHead className="w-[120px] text-right text-slate-600 font-bold">Total</TableHead>
                     <TableHead className="w-[50px]"></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
+                  {totals.calcItems.length === 0 && (
+                    <TableRow><TableCell colSpan={8} className="py-10 text-center text-slate-500">No items yet. Search a product above or add a blank row.</TableCell></TableRow>
+                  )}
                   {totals.calcItems.map((item, idx) => (
-                    <TableRow key={idx} className="border-white/5">
-                      <TableCell className="font-mono text-slate-400">{idx + 1}</TableCell>
+                    <TableRow key={idx} className="border-slate-100">
+                      <TableCell className="font-mono text-slate-500">{idx + 1}</TableCell>
                       <TableCell>
-                        <Input 
-                          value={item.productName} 
-                          onChange={(e) => updateItem(idx, 'productName', e.target.value)} 
-                          className="h-9 bg-slate-800/80 border-slate-700 text-white font-medium" 
+                        <Input
+                          value={item.productName} placeholder="Search above or type item description" aria-label={`Item ${idx + 1} description`}
+                          onChange={(e) => updateItem(idx, 'productName', e.target.value)}
+                          className="h-9 bg-white border-slate-300 text-slate-900 font-medium"
                         />
                       </TableCell>
                       <TableCell>
-                        <Input 
-                          value={item.hsnCode} 
-                          onChange={(e) => updateItem(idx, 'hsnCode', e.target.value)} 
-                          className="h-9 bg-slate-800/80 border-slate-700 text-white font-mono" 
+                        <Input
+                          value={item.hsnCode} placeholder="HSN" aria-label={`Item ${idx + 1} HSN code`}
+                          onChange={(e) => updateItem(idx, 'hsnCode', e.target.value)}
+                          className="h-9 bg-white border-slate-300 text-slate-900 font-mono"
                         />
                       </TableCell>
                       <TableCell>
-                        <Input 
-                          type="number" 
-                          min="1" 
-                          value={item.quantity} 
-                          onChange={(e) => updateItem(idx, 'quantity', Number(e.target.value))} 
-                          className="h-9 bg-slate-800/80 border-slate-700 text-white text-center font-bold" 
+                        <Input
+                          type="number"
+                          min="1"
+                          value={item.quantity} aria-label={`Item ${idx + 1} quantity`}
+                          onChange={(e) => updateItem(idx, 'quantity', Number(e.target.value))}
+                          className="h-9 bg-white border-slate-300 text-slate-900 text-center font-bold"
                         />
                       </TableCell>
                       <TableCell>
-                        <Input 
-                          type="number" 
+                        <Input
+                          type="number"
                           step="0.01"
-                          value={item.rate} 
-                          onChange={(e) => updateItem(idx, 'rate', Number(e.target.value))} 
-                          className="h-9 bg-slate-800/80 border-slate-700 text-white text-right font-mono" 
+                          value={item.rate} aria-label={`Item ${idx + 1} rate in rupees`}
+                          onChange={(e) => updateItem(idx, 'rate', Number(e.target.value))}
+                          className="h-9 bg-white border-slate-300 text-slate-900 text-right font-mono"
                         />
                       </TableCell>
                       <TableCell>
-                        <Select 
-                          value={String(item.gstRate)} 
+                        <Select
+                          value={String(item.gstRate)}
                           onValueChange={(val) => updateItem(idx, 'gstRate', Number(val))}
                         >
-                          <SelectTrigger className="h-9 bg-slate-800/80 border-slate-700 text-white font-mono"><SelectValue /></SelectTrigger>
-                          <SelectContent className="bg-slate-900 border-slate-700 text-white">
+                          <SelectTrigger className="h-9 bg-white border-slate-300 text-slate-900 font-mono"><SelectValue /></SelectTrigger>
+                          <SelectContent className="bg-white border-slate-300 text-slate-900">
                             <SelectItem value="0">0%</SelectItem>
                             <SelectItem value="5">5%</SelectItem>
                             <SelectItem value="12">12%</SelectItem>
@@ -399,11 +406,11 @@ export default function NewInvoicePage() {
                           </SelectContent>
                         </Select>
                       </TableCell>
-                      <TableCell className="text-right font-bold text-amber-400 font-mono text-base">
-                        {item.totalAmount.toFixed(2)}
+                      <TableCell className="text-right font-bold text-blue-700 font-mono text-base">
+                        {formatCurrency(item.totalAmount)}
                       </TableCell>
                       <TableCell>
-                        <Button variant="ghost" size="icon" onClick={() => removeItem(idx)} className="text-rose-400 hover:bg-rose-500/10 h-8 w-8">
+                        <Button variant="ghost" size="icon" aria-label={`Remove item ${idx + 1}`} onClick={() => removeItem(idx)} className="text-rose-400 hover:bg-rose-500/10 h-8 w-8">
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </TableCell>
@@ -417,45 +424,45 @@ export default function NewInvoicePage() {
 
         {/* Summary Card */}
         <div className="lg:col-span-4 space-y-6">
-          <Card className="bg-slate-900/80 border-white/10 text-white backdrop-blur-2xl shadow-2xl">
-            <CardHeader className="border-b border-white/5 pb-3">
-              <CardTitle className="text-base font-bold text-amber-400">
+          <Card className="bg-white border-slate-200 text-slate-900 shadow-sm">
+            <CardHeader className="border-b border-slate-100 pb-3">
+              <CardTitle className="text-base font-bold text-blue-700">
                 Invoice Total Summary
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-4 space-y-3">
-              <div className="flex justify-between text-sm text-slate-300">
+              <div className="flex justify-between text-sm text-slate-600">
                 <span>Subtotal</span>
-                <span className="font-mono">₹{totals.subtotal.toFixed(2)}</span>
+                <span className="font-mono">{formatCurrency(totals.subtotal)}</span>
               </div>
-              <div className="flex justify-between text-sm text-slate-300">
+              <div className="flex justify-between text-sm text-slate-600">
                 <span>Total Tax (GST)</span>
-                <span className="font-mono">₹{totals.totalTax.toFixed(2)}</span>
+                <span className="font-mono">{formatCurrency(totals.totalTax)}</span>
               </div>
-              <div className="flex justify-between text-xs text-slate-400">
+              <div className="flex justify-between text-xs text-slate-500">
                 <span>Round Off</span>
                 <span className="font-mono">{totals.roundOff > 0 ? '+' : ''}{totals.roundOff.toFixed(2)}</span>
               </div>
 
-              <div className="border-t border-white/10 pt-4 flex justify-between items-center">
-                <span className="text-lg font-bold text-white">Grand Total</span>
-                <span className="text-3xl font-black text-amber-400 font-mono">
-                  ₹{totals.grandTotal.toFixed(2)}
+              <div className="border-t border-slate-200 pt-4 flex justify-between items-center">
+                <span className="text-lg font-bold text-slate-900">Grand Total</span>
+                <span className="text-3xl font-bold text-blue-700 font-mono">
+                  {formatCurrency(totals.grandTotal)}
                 </span>
               </div>
 
-              <div className="bg-slate-800/60 p-3 rounded-xl border border-slate-700/60 text-xs space-y-1">
-                <span className="text-slate-400 font-semibold block uppercase tracking-wider">Amount in Words</span>
-                <span className="text-amber-300 font-medium italic block">
-                  Rupees {totals.grandTotal} Only
+              <div className="bg-blue-50 p-3 rounded-xl border border-blue-100 text-xs space-y-1">
+                <span className="text-slate-500 font-semibold block uppercase tracking-wider">Amount in Words</span>
+                <span className="text-blue-800 font-medium italic block">
+                  {amountToWords(totals.grandTotal)}
                 </span>
               </div>
             </CardContent>
           </Card>
 
           {/* Payment Status */}
-          <Card className="bg-slate-900/80 border-white/10 text-white backdrop-blur-2xl">
-            <CardHeader className="border-b border-white/5 pb-3">
+          <Card className="bg-white border-slate-200 text-slate-900 shadow-sm">
+            <CardHeader className="border-b border-slate-100 pb-3">
               <CardTitle className="text-base font-bold text-slate-200">
                 Payment Method
               </CardTitle>
@@ -463,11 +470,11 @@ export default function NewInvoicePage() {
             <CardContent className="pt-4 space-y-4">
               <div className="grid grid-cols-2 gap-2">
                 {['CASH', 'UPI', 'CARD', 'CREDIT'].map(mode => (
-                  <Button 
-                    key={mode} 
+                  <Button
+                    key={mode}
                     type="button"
                     variant={paymentMode === mode ? 'default' : 'outline'}
-                    className={paymentMode === mode ? 'bg-amber-500 hover:bg-amber-600 text-white font-bold' : 'border-slate-700 text-slate-300'}
+                    className={paymentMode === mode ? 'bg-blue-600 hover:bg-blue-700 text-white font-semibold' : 'border-slate-300 text-slate-600'}
                     onClick={() => setPaymentMode(mode)}
                   >
                     {mode}
@@ -477,10 +484,10 @@ export default function NewInvoicePage() {
             </CardContent>
           </Card>
 
-          <Button 
-            size="lg" 
-            className="w-full h-14 bg-gradient-to-r from-amber-500 via-amber-600 to-amber-700 hover:from-amber-400 hover:to-amber-600 text-white font-bold text-lg rounded-2xl shadow-glow-gold transition-all duration-300" 
-            onClick={handleSave} 
+          <Button
+            size="lg"
+            className="w-full h-14 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-base rounded-xl shadow-sm transition-colors"
+            onClick={handleSave}
             disabled={loading || items.length === 0}
           >
             {loading ? <Loader2 className="animate-spin" /> : 'SAVE & PRINT INVOICE'}

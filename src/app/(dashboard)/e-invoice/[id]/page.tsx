@@ -28,7 +28,7 @@ export default function EInvoiceDetailPage() {
       if (!res.ok) throw new Error('Failed to fetch details');
       const json = await res.json();
       setData(json);
-      
+
       const latestRecord = json.eInvoiceRecords?.[0];
       if (latestRecord?.requestPayload) {
         setPayload(latestRecord.requestPayload);
@@ -188,14 +188,14 @@ export default function EInvoiceDetailPage() {
             <CheckCircle2 className="w-5 h-5 text-gray-500" /> Validation
           </h2>
           <p className="text-sm text-gray-500 mb-4">Validate invoice data against NIC requirements</p>
-          <button 
-            onClick={handleValidate} 
+          <button
+            onClick={handleValidate}
             disabled={validating}
             className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-md text-sm font-medium transition-colors disabled:opacity-50"
           >
             {validating ? 'Validating...' : 'Run Validation'}
           </button>
-          
+
           {validation && (
             <div className={`mt-4 p-4 rounded-md border ${validation.isValid ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'}`}>
               {validation.isValid ? (
@@ -221,15 +221,15 @@ export default function EInvoiceDetailPage() {
             <FileJson className="w-5 h-5 text-gray-500" /> Generate JSON Payload
           </h2>
           <div className="flex gap-3 mb-4">
-            <button 
-              onClick={handlePrepare} 
+            <button
+              onClick={handlePrepare}
               disabled={preparing}
               className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-sm font-medium transition-colors disabled:opacity-50"
             >
               {preparing ? 'Preparing...' : 'Prepare Payload'}
             </button>
             {payload && (
-              <button 
+              <button
                 onClick={downloadJson}
                 className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-md text-sm font-medium transition-colors"
               >
@@ -237,7 +237,7 @@ export default function EInvoiceDetailPage() {
               </button>
             )}
           </div>
-          
+
           {payload && (
             <div className="mt-4 bg-gray-900 rounded-md p-4 overflow-x-auto">
               <pre className="text-xs text-green-400">
@@ -252,10 +252,10 @@ export default function EInvoiceDetailPage() {
             <AlertCircle className="w-5 h-5 text-gray-500" /> Submit to IRP
           </h2>
           <div className="bg-blue-50 border border-blue-200 p-4 rounded-lg text-blue-800 text-sm mb-4">
-            E-Invoice integration is not configured. You can download the JSON payload above and upload it manually to the GST portal, or configure API credentials in environment variables.
+            E-Invoice integration is not configured. You can download the JSON payload above and upload it manually to the GST portal, or ask your administrator to complete the authorized provider setup.
           </div>
-          <button 
-            onClick={handleSubmit} 
+          <button
+            onClick={handleSubmit}
             disabled={submitting || !payload}
             className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-md text-sm font-medium transition-colors disabled:opacity-50"
           >

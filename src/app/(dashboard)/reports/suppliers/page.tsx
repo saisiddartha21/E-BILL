@@ -1,12 +1,11 @@
 'use client';
-
-import React from 'react';
-
+import ReportTable from '@/components/reports/ReportTable';
 export default function SupplierReportsPage() {
-  return (
-    <div className="space-y-6">
-      <h2 className="text-3xl font-bold tracking-tight">Supplier Reports</h2>
-      <p>Supplier outstanding and purchases to be displayed here.</p>
-    </div>
-  );
+  return <ReportTable title="Supplier Reports" description="Purchases, payments and payable balance by supplier." type="suppliers" columns={[
+    { key: 'name', label: 'Supplier' }, { key: 'mobile', label: 'Mobile' }, { key: 'gstin', label: 'GSTIN' },
+    { key: 'purchaseCount', label: 'Purchases', align: 'center', format: 'number' },
+    { key: 'totalPurchases', label: 'Total Purchases', align: 'right', format: 'currency' },
+    { key: 'totalPaid', label: 'Paid', align: 'right', format: 'currency' },
+    { key: 'payable', label: 'Payable', align: 'right', format: 'currency' },
+  ]} />;
 }

@@ -34,16 +34,14 @@ export default function PurchaseReturnsPage() {
     <div className="p-6 space-y-6">
       <div className="flex justify-between items-center">
         <h1 className="text-3xl font-bold">Purchase Returns</h1>
-        <Link href="/purchase-returns/new">
-          <Button><Plus className="w-4 h-4 mr-2" /> New Purchase Return</Button>
-        </Link>
+        <Button asChild><Link href="/purchase-returns/new"><Plus className="w-4 h-4 mr-2" /> New Purchase Return</Link></Button>
       </div>
 
       <div className="flex items-center space-x-4">
         <div className="relative w-72">
           <Search className="absolute left-2 top-2.5 h-4 w-4 text-gray-500" />
-          <Input 
-            placeholder="Search by PR# or Purchase..." 
+          <Input
+            placeholder="Search by PR# or Purchase..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-8"

@@ -50,7 +50,7 @@ export default function EWayBillPage() {
         <AlertCircle className="w-5 h-5 mr-3 mt-0.5 flex-shrink-0" />
         <div>
           <p className="font-medium">E-Way Bill integration requires authorized GSP credentials.</p>
-          <p className="text-sm mt-1 text-blue-700">Configure your API credentials in environment variables to enable automated submission.</p>
+          <p className="text-sm mt-1 text-blue-700">E-Way Bill submission is not enabled yet. Please ask your administrator to complete the authorized provider setup. You can still view invoices and their status here.</p>
         </div>
       </div>
 
@@ -59,14 +59,14 @@ export default function EWayBillPage() {
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-500" />
           <input
             type="text"
-            placeholder="Search invoice or customer..."
+            aria-label="Search E-Way Bill invoices" placeholder="Search invoice or customer..."
             className="w-full pl-9 pr-4 py-2 border rounded-md"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && fetchInvoices()}
           />
         </div>
-        <select
+        <select aria-label="Filter by E-Way Bill status"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           className="border rounded-md px-4 py-2 w-full sm:w-auto"

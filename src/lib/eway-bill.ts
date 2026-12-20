@@ -94,18 +94,18 @@ export function validateEWayBillData(data: any) {
 
 export async function submitEWayBill(data: any, credentials: any = null) {
   const hasConfiguredCredentials = process.env.EWAYBILL_CLIENT_ID && process.env.EWAYBILL_CLIENT_SECRET;
-  
+
   if (!hasConfiguredCredentials && !credentials) {
-    return { 
-      success: false, 
-      error: 'E-Way Bill integration is not configured. Please configure API credentials in environment variables.' 
+    return {
+      success: false,
+      error: 'E-Way Bill integration is not configured. Please ask your administrator to complete the authorized provider setup.'
     };
   }
 
   // Real implementation would make HTTP call to EWB/GSP here
   // NEVER generate fake E-Way Bill numbers
-  return { 
-    success: false, 
-    error: 'E-Way Bill submission API endpoint not connected. Data generated successfully.' 
+  return {
+    success: false,
+    error: 'E-Way Bill submission API endpoint not connected. Data generated successfully.'
   };
 }

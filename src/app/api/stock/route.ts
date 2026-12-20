@@ -20,6 +20,7 @@ export async function GET(request: Request) {
     }
 
     let whereClause: any = {
+      isActive: true,
       OR: [
         { name: { contains: search } },
         { sku: { contains: search } }
@@ -35,7 +36,7 @@ export async function GET(request: Request) {
       include: { category: true }
     });
 
-    const filtered = lowStock 
+    const filtered = lowStock
       ? products.filter(p => p.currentStock <= p.minStockLevel)
       : products;
 

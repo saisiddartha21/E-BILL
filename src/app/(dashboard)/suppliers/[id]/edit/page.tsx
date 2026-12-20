@@ -89,9 +89,7 @@ export default function EditSupplierPage() {
   return (
     <div className="p-6 max-w-4xl mx-auto space-y-6">
       <div className="flex items-center gap-4">
-        <Link href={`/suppliers/${params.id}`}>
-          <Button variant="ghost" size="icon"><ArrowLeft className="h-5 w-5" /></Button>
-        </Link>
+        <Button asChild variant="ghost" size="icon" aria-label="Go back"><Link href={`/suppliers/${params.id}`}><ArrowLeft className="h-5 w-5" /></Link></Button>
         <div>
           <h1 className="text-3xl font-bold">Edit Supplier</h1>
         </div>
@@ -105,7 +103,7 @@ export default function EditSupplierPage() {
               <Input {...register('name')} />
               {errors.name && <p className="text-red-500 text-sm">{errors.name.message}</p>}
             </div>
-            
+
             <div className="space-y-2">
               <Label>Contact Person</Label>
               <Input {...register('contactPerson')} />
@@ -159,9 +157,7 @@ export default function EditSupplierPage() {
           </div>
 
           <div className="flex justify-end gap-4">
-            <Link href={`/suppliers/${params.id}`}>
-              <Button variant="outline" type="button">Cancel</Button>
-            </Link>
+            <Button asChild variant="outline"><Link href={`/suppliers/${params.id}`}>Cancel</Link></Button>
             <Button type="submit" disabled={loading}>
               {loading ? 'Saving...' : 'Update Supplier'}
             </Button>

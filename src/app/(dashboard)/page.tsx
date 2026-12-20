@@ -2,15 +2,15 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { 
-  IndianRupee, ShoppingCart, TrendingDown, TrendingUp, Package, 
-  AlertTriangle, Users, FilePlus, UserPlus, PackagePlus, CreditCard, 
-  RefreshCw, ArrowUpRight, ShieldAlert, CheckCircle2 
+import {
+  IndianRupee, ShoppingCart, TrendingDown, TrendingUp, Package,
+  AlertTriangle, Users, FilePlus, UserPlus, PackagePlus, CreditCard,
+  RefreshCw, ArrowUpRight, ShieldAlert, CheckCircle2
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, AreaChart, Area, LineChart, Line } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, AreaChart, Area, LineChart, Line, Legend } from 'recharts';
 import { formatCurrency, formatDate } from '@/lib/utils';
 
 export default function DashboardPage() {
@@ -65,8 +65,8 @@ export default function DashboardPage() {
                 Could not connect to the backend server.
               </p>
             </div>
-            <button 
-              onClick={() => window.location.reload()} 
+            <button
+              onClick={() => window.location.reload()}
               className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 transition-colors shadow-2xs"
             >
               <RefreshCw size={14} /> Retry
@@ -79,7 +79,7 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      
+
       {/* Header & New Invoice Action Button */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
@@ -91,8 +91,8 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        <Link 
-          href="/invoices/new" 
+        <Link
+          href="/invoices/new"
           className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 transition-colors"
         >
           <FilePlus size={16} />
@@ -307,11 +307,11 @@ export default function DashboardPage() {
                 <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
                 <XAxis dataKey="date" stroke="#94a3b8" tick={{ fill: "#64748b", fontSize: 11 }} />
                 <YAxis stroke="#94a3b8" tick={{ fill: "#64748b", fontSize: 11 }} />
-                <RechartsTooltip 
+                <RechartsTooltip
                   contentStyle={{ backgroundColor: "#ffffff", borderColor: "#e2e8f0", borderRadius: "8px", color: "#0f172a", boxShadow: "0 4px 12px rgba(0,0,0,0.05)" }}
-                  formatter={(value) => [formatCurrency(value as number), "Sales"]} 
+                  formatter={(value) => [formatCurrency(value as number), "Sales"]}
                 />
-                <Bar dataKey="sales" fill="#2563eb" radius={[4, 4, 0, 0]} />
+                <Bar name="Sales" dataKey="sales" fill="#2563eb" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>
@@ -337,9 +337,9 @@ export default function DashboardPage() {
                 <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
                 <XAxis dataKey="month" stroke="#94a3b8" tick={{ fill: "#64748b", fontSize: 11 }} />
                 <YAxis stroke="#94a3b8" tick={{ fill: "#64748b", fontSize: 11 }} />
-                <RechartsTooltip 
+                <RechartsTooltip
                   contentStyle={{ backgroundColor: "#ffffff", borderColor: "#e2e8f0", borderRadius: "8px", color: "#0f172a" }}
-                  formatter={(value) => [formatCurrency(value as number), "Revenue"]} 
+                  formatter={(value) => [formatCurrency(value as number), "Revenue"]}
                 />
                 <Area type="monotone" dataKey="sales" stroke="#10b981" strokeWidth={2} fill="url(#areaGradientLight)" />
               </AreaChart>
@@ -351,7 +351,7 @@ export default function DashboardPage() {
         <Card className="border border-slate-200 bg-white text-slate-900 shadow-2xs rounded-xl">
           <CardHeader className="border-b border-slate-100 pb-3">
             <CardTitle className="text-sm font-bold text-slate-800 flex items-center justify-between">
-              <span>Top 5 Selling Products</span>
+              <span>Top Selling Products</span>
               <span className="text-[10px] font-mono font-semibold text-amber-600 uppercase">HIGH DEMAND</span>
             </CardTitle>
           </CardHeader>
@@ -361,10 +361,10 @@ export default function DashboardPage() {
                 <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
                 <XAxis type="number" stroke="#94a3b8" tick={{ fill: "#64748b", fontSize: 11 }} />
                 <YAxis dataKey="name" type="category" width={110} tick={{ fontSize: 11, fill: "#64748b" }} stroke="#94a3b8" />
-                <RechartsTooltip 
+                <RechartsTooltip
                   contentStyle={{ backgroundColor: "#ffffff", borderColor: "#e2e8f0", borderRadius: "8px", color: "#0f172a" }}
                 />
-                <Bar dataKey="quantity" fill="#f59e0b" radius={[0, 4, 4, 0]} />
+                <Bar name="Quantity sold" dataKey="quantity" fill="#f59e0b" radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>
@@ -384,12 +384,12 @@ export default function DashboardPage() {
                 <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
                 <XAxis dataKey="month" stroke="#94a3b8" tick={{ fill: "#64748b", fontSize: 11 }} />
                 <YAxis stroke="#94a3b8" tick={{ fill: "#64748b", fontSize: 11 }} />
-                <RechartsTooltip 
+                <RechartsTooltip
                   contentStyle={{ backgroundColor: "#ffffff", borderColor: "#e2e8f0", borderRadius: "8px", color: "#0f172a" }}
-                  formatter={(value) => formatCurrency(value as number)} 
+                  formatter={(value) => formatCurrency(value as number)}
                 />
-                <Line type="monotone" dataKey="sales" stroke="#2563eb" strokeWidth={2} dot={{ r: 3, fill: "#2563eb" }} />
-                <Line type="monotone" dataKey="purchases" stroke="#f59e0b" strokeWidth={2} dot={{ r: 3, fill: "#f59e0b" }} />
+                <Legend /><Line name="Sales" type="monotone" dataKey="sales" stroke="#2563eb" strokeWidth={2} dot={{ r: 3, fill: "#2563eb" }} />
+                <Line name="Purchases" type="monotone" dataKey="purchases" stroke="#f59e0b" strokeWidth={2} dot={{ r: 3, fill: "#f59e0b" }} />
               </LineChart>
             </ResponsiveContainer>
           </CardContent>
@@ -403,8 +403,8 @@ export default function DashboardPage() {
           <CardHeader className="border-b border-slate-100 pb-3">
             <CardTitle className="text-sm font-bold text-slate-800 flex items-center justify-between">
               <span>Recent Sales Invoices</span>
-              <Link 
-                href="/invoices" 
+              <Link
+                href="/invoices"
                 className="text-xs text-blue-600 hover:text-blue-700 font-semibold"
               >
                 VIEW ALL →
@@ -423,18 +423,19 @@ export default function DashboardPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
+                {data.recentInvoices.length === 0 && (<TableRow><TableCell colSpan={5} className="py-8 text-center text-sm text-slate-500">No sales invoices yet.</TableCell></TableRow>)}
                 {data.recentInvoices.map((inv: any) => (
                   <TableRow key={inv.id} className="border-slate-100 hover:bg-slate-50 transition-colors">
                     <TableCell>
-                      <Link 
-                        href={`/invoices/${inv.id}`} 
+                      <Link
+                        href={`/invoices/${inv.id}`}
                         className="text-blue-600 font-mono font-medium hover:underline text-xs"
                       >
                         {inv.invoiceNumber}
                       </Link>
                     </TableCell>
                     <TableCell className="text-slate-600 text-xs">{formatDate(inv.invoiceDate)}</TableCell>
-                    <TableCell className="text-slate-800 font-medium text-xs">{inv.customer?.name}</TableCell>
+                    <TableCell className="text-slate-800 font-medium text-xs">{inv.customer?.name || inv.customerName || 'Cash Customer'}</TableCell>
                     <TableCell className="text-emerald-700 font-bold text-xs">{formatCurrency(inv.grandTotal)}</TableCell>
                     <TableCell>
                       <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 text-[10px]">
@@ -453,8 +454,8 @@ export default function DashboardPage() {
           <CardHeader className="border-b border-slate-100 pb-3">
             <CardTitle className="text-sm font-bold text-slate-800 flex items-center justify-between">
               <span>Recent Purchases</span>
-              <Link 
-                href="/purchases" 
+              <Link
+                href="/purchases"
                 className="text-xs text-amber-600 hover:text-amber-700 font-semibold"
               >
                 VIEW ALL →
@@ -473,22 +474,23 @@ export default function DashboardPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
+                {data.recentPurchases.length === 0 && (<TableRow><TableCell colSpan={5} className="py-8 text-center text-sm text-slate-500">No purchases yet.</TableCell></TableRow>)}
                 {data.recentPurchases.map((pur: any) => (
                   <TableRow key={pur.id} className="border-slate-100 hover:bg-slate-50 transition-colors">
                     <TableCell>
-                      <Link 
-                        href={`/purchases/${pur.id}`} 
+                      <Link
+                        href={`/purchases/${pur.id}`}
                         className="text-amber-600 font-mono font-medium hover:underline text-xs"
                       >
                         {pur.purchaseNumber}
                       </Link>
                     </TableCell>
                     <TableCell className="text-slate-600 text-xs">{formatDate(pur.purchaseDate)}</TableCell>
-                    <TableCell className="text-slate-800 font-medium text-xs">{pur.supplier?.name}</TableCell>
+                    <TableCell className="text-slate-800 font-medium text-xs">{pur.supplier?.name || '—'}</TableCell>
                     <TableCell className="text-amber-700 font-bold text-xs">{formatCurrency(pur.grandTotal)}</TableCell>
                     <TableCell>
                       <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200 text-[10px]">
-                        {pur.status}
+                        {pur.paymentStatus || pur.status || '—'}
                       </Badge>
                     </TableCell>
                   </TableRow>
