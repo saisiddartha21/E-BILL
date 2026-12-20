@@ -59,9 +59,9 @@ export default function InvoicesPage() {
   };
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h1 className="text-3xl font-bold tracking-tight">Invoices</h1>
+        <h1 className="page-title">Invoices</h1>
         <Button asChild className="bg-primary text-white"><Link href="/invoices/new">
             <Plus className="mr-2 h-4 w-4" /> New Invoice
           </Link></Button>

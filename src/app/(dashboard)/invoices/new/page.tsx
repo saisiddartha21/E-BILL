@@ -172,6 +172,12 @@ export default function NewInvoicePage() {
   const handleSave = async () => {
     if (items.length === 0) return toast.error('Please add at least one item');
     if (!customer.name.trim()) return toast.error('Customer name is required');
+    if (customer.gstin && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(customer.gstin.trim().toUpperCase()))
+      return toast.error('Enter a valid 15-character GSTIN or leave it blank');
+    if (customer.mobile && !/^[6-9]\d{9}$/.test(customer.mobile.replace(/\s/g, '')))
+      return toast.error('Enter a valid 10-digit mobile number or leave it blank');
+    if (Number(paidAmount) < 0 || Number(paidAmount) > totals.grandTotal)
+      return toast.error('Paid amount cannot exceed the grand total');
     const invalidItem = items.findIndex((item) => !String(item.productName || '').trim() || Number(item.quantity) <= 0 || Number(item.rate) <= 0);
     if (invalidItem >= 0) return toast.error(`Item ${invalidItem + 1}: enter description, quantity and rate`);
     setLoading(true);
@@ -184,6 +190,7 @@ export default function NewInvoicePage() {
       customerMobile: customer.mobile,
       customerAddress: customer.address,
       customerGstin: customer.gstin,
+      customerState: customer.state,
       customerStateCode: customer.stateCode,
       items: totals.calcItems.map(i => ({
         productId: i.productId,
@@ -226,12 +233,12 @@ export default function NewInvoicePage() {
       {/* Top Action Bar */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-4 rounded-xl border border-slate-200 text-slate-900 shadow-sm">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Create Tax Invoice</h1>
-          <p className="text-xs text-slate-500">Enter customer and item details. Invoice number is generated automatically on save. over every header, customer, and itemized field</p>
+          <h1 className="page-title">Create Tax Invoice</h1>
+          <p className="text-xs text-slate-500">Enter customer and item details — invoice number is generated automatically on save.</p>
         </div>
         <div className="flex gap-3">
           <Button variant="outline" className="border-slate-300 text-slate-700 hover:bg-slate-50" onClick={() => router.back()}>Cancel</Button>
-          <Button onClick={handleSave} disabled={loading || items.length === 0} className="bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-sm">
+          <Button onClick={handleSave} disabled={loading || items.length === 0} className="bg-gradient-to-b from-blue-700 to-blue-800 text-white shadow-[0_8px_20px_-8px_rgba(29,78,216,.55)] hover:from-blue-600 hover:to-blue-800 font-semibold shadow-sm">
             {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Save & Generate Invoice'}
           </Button>
         </div>
@@ -288,13 +295,35 @@ export default function NewInvoicePage() {
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-xs text-slate-600 font-semibold">GSTIN</Label>
-                  <Input value={customer.gstin} onChange={e => setCustomer({...customer, gstin: e.target.value})} placeholder="Optional — e.g. 36AAAAA0000A1Z5" className="bg-white border-slate-300 text-slate-900 font-mono" />
+                  <Input value={customer.gstin} onChange={e => setCustomer({...customer, gstin: e.target.value.toUpperCase().slice(0, 15)})} placeholder="Optional — e.g. 36AAAAA0000A1Z5" className="bg-white border-slate-300 text-slate-900 font-mono" />
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-xs text-slate-600 font-semibold">Phone</Label>
-                  <Input value={customer.mobile} onChange={e => setCustomer({...customer, mobile: e.target.value})} placeholder="Optional mobile number" className="bg-white border-slate-300 text-slate-900" />
+                  <Input value={customer.mobile} inputMode="numeric" maxLength={10} onChange={e => setCustomer({...customer, mobile: e.target.value.replace(/[^0-9]/g, '')})} placeholder="10-digit mobile (optional)" className="bg-white border-slate-300 text-slate-900" />
+                </div>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label className="text-xs text-slate-600 font-semibold">Address</Label>
+                  <Input value={customer.address} onChange={e => setCustomer({...customer, address: e.target.value})} placeholder="Customer address (optional)" className="bg-white border-slate-300 text-slate-900" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs text-slate-600 font-semibold">State (for GST)</Label>
+                  <Select value={customer.stateCode} onValueChange={(val) => {
+                    const states: Record<string, string> = { '36': 'Telangana', '37': 'Andhra Pradesh', '29': 'Karnataka', '27': 'Maharashtra', '33': 'Tamil Nadu' };
+                    setCustomer({ ...customer, stateCode: val, state: states[val] || customer.state });
+                    setPlaceOfSupply(`${val}-${states[val] || ''}`);
+                  }}>
+                    <SelectTrigger className="bg-white border-slate-300 text-slate-900"><SelectValue /></SelectTrigger>
+                    <SelectContent className="bg-white border-slate-300 text-slate-900">
+                      <SelectItem value="36">36 — Telangana</SelectItem>
+                      <SelectItem value="37">37 — Andhra Pradesh</SelectItem>
+                      <SelectItem value="29">29 — Karnataka</SelectItem>
+                      <SelectItem value="27">27 — Maharashtra</SelectItem>
+                      <SelectItem value="33">33 — Tamil Nadu</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
+              <p className="text-xs text-slate-500">{customer.stateCode === '36' ? 'Intra-state sale — CGST + SGST will apply.' : 'Inter-state sale — IGST will apply.'}</p>
             </CardContent>
           </Card>
 
@@ -347,6 +376,8 @@ export default function NewInvoicePage() {
                     <TableHead className="w-[110px] text-slate-600">HSN/SAC</TableHead>
                     <TableHead className="w-[110px] text-center text-slate-600">Qty</TableHead>
                     <TableHead className="w-[140px] text-right text-slate-600">Rate (₹)</TableHead>
+                    <TableHead className="w-[90px] text-center text-slate-600">Unit</TableHead>
+                    <TableHead className="w-[90px] text-center text-slate-600">Disc. %</TableHead>
                     <TableHead className="w-[90px] text-center text-slate-600">GST %</TableHead>
                     <TableHead className="w-[120px] text-right text-slate-600 font-bold">Total</TableHead>
                     <TableHead className="w-[50px]"></TableHead>
@@ -354,7 +385,7 @@ export default function NewInvoicePage() {
                 </TableHeader>
                 <TableBody>
                   {totals.calcItems.length === 0 && (
-                    <TableRow><TableCell colSpan={8} className="py-10 text-center text-slate-500">No items yet. Search a product above or add a blank row.</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={10} className="py-10 text-center text-slate-500">No items yet. Search a product above or add a blank row.</TableCell></TableRow>
                   )}
                   {totals.calcItems.map((item, idx) => (
                     <TableRow key={idx} className="border-slate-100">
@@ -390,6 +421,12 @@ export default function NewInvoicePage() {
                           onChange={(e) => updateItem(idx, 'rate', Number(e.target.value))}
                           className="h-9 bg-white border-slate-300 text-slate-900 text-right font-mono"
                         />
+                      </TableCell>
+                      <TableCell>
+                        <Input value={item.unit} aria-label={`Item ${idx + 1} unit`} onChange={(e) => updateItem(idx, 'unit', e.target.value.toUpperCase().slice(0, 8))} className="h-9 bg-white border-slate-300 text-center text-slate-900" />
+                      </TableCell>
+                      <TableCell>
+                        <Input type="number" min="0" max="100" step="0.01" value={item.discountPercent} aria-label={`Item ${idx + 1} discount percent`} onChange={(e) => updateItem(idx, 'discountPercent', Math.min(100, Math.max(0, Number(e.target.value))))} className="h-9 bg-white border-slate-300 text-center text-slate-900" />
                       </TableCell>
                       <TableCell>
                         <Select
@@ -436,9 +473,19 @@ export default function NewInvoicePage() {
                 <span className="font-mono">{formatCurrency(totals.subtotal)}</span>
               </div>
               <div className="flex justify-between text-sm text-slate-600">
-                <span>Total Tax (GST)</span>
-                <span className="font-mono">{formatCurrency(totals.totalTax)}</span>
+                <span>Discount</span>
+                <span className="font-mono">− {formatCurrency(totals.subtotal - totals.totalTaxable)}</span>
               </div>
+              <div className="flex justify-between text-sm font-semibold text-slate-800">
+                <span>Taxable Amount</span>
+                <span className="font-mono">{formatCurrency(totals.totalTaxable)}</span>
+              </div>
+              {customer.stateCode === '36' ? (<>
+                <div className="flex justify-between text-sm text-slate-600"><span>CGST</span><span className="font-mono">{formatCurrency(totals.totalTax / 2)}</span></div>
+                <div className="flex justify-between text-sm text-slate-600"><span>SGST</span><span className="font-mono">{formatCurrency(totals.totalTax / 2)}</span></div>
+              </>) : (
+                <div className="flex justify-between text-sm text-slate-600"><span>IGST</span><span className="font-mono">{formatCurrency(totals.totalTax)}</span></div>
+              )}
               <div className="flex justify-between text-xs text-slate-500">
                 <span>Round Off</span>
                 <span className="font-mono">{totals.roundOff > 0 ? '+' : ''}{totals.roundOff.toFixed(2)}</span>
@@ -463,7 +510,7 @@ export default function NewInvoicePage() {
           {/* Payment Status */}
           <Card className="bg-white border-slate-200 text-slate-900 shadow-sm">
             <CardHeader className="border-b border-slate-100 pb-3">
-              <CardTitle className="text-base font-bold text-slate-200">
+              <CardTitle className="text-base font-bold text-slate-900">
                 Payment Method
               </CardTitle>
             </CardHeader>
@@ -474,19 +521,30 @@ export default function NewInvoicePage() {
                     key={mode}
                     type="button"
                     variant={paymentMode === mode ? 'default' : 'outline'}
-                    className={paymentMode === mode ? 'bg-blue-600 hover:bg-blue-700 text-white font-semibold' : 'border-slate-300 text-slate-600'}
+                    className={paymentMode === mode ? 'bg-gradient-to-b from-blue-700 to-blue-800 text-white shadow-[0_8px_20px_-8px_rgba(29,78,216,.55)] hover:from-blue-600 hover:to-blue-800 font-semibold' : 'border-slate-300 text-slate-600'}
                     onClick={() => setPaymentMode(mode)}
                   >
                     {mode}
                   </Button>
                 ))}
               </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs text-slate-600 font-semibold">Paid Amount (₹)</Label>
+                <Input type="number" min="0" step="0.01" value={paidAmount} disabled={paymentMode === 'CREDIT'}
+                  onChange={(e) => setPaidAmount(Number(e.target.value))} className="bg-white border-slate-300 text-slate-900 font-mono" />
+              </div>
+              <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-2.5 text-sm ring-1 ring-slate-200">
+                <span className="font-semibold text-slate-600">Balance Due</span>
+                <span className={`font-mono font-bold ${totals.grandTotal - Number(paidAmount || 0) > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
+                  {formatCurrency(Math.max(0, totals.grandTotal - Number(paidAmount || 0)))}
+                </span>
+              </div>
             </CardContent>
           </Card>
 
           <Button
             size="lg"
-            className="w-full h-14 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-base rounded-xl shadow-sm transition-colors"
+            className="w-full h-14 bg-gradient-to-b from-blue-700 to-blue-800 text-white shadow-[0_8px_20px_-8px_rgba(29,78,216,.55)] hover:from-blue-600 hover:to-blue-800 font-semibold text-base rounded-xl shadow-sm transition-colors"
             onClick={handleSave}
             disabled={loading || items.length === 0}
           >

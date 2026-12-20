@@ -53,7 +53,7 @@ export default function ChartReport({ title, description, tabs }: { title: strin
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div><h1 className="text-2xl font-bold tracking-tight text-slate-900">{title}</h1><p className="mt-1 text-sm text-slate-500">{description}</p></div>
+        <div><h1 className="page-title">{title}</h1><p className="mt-1 text-sm text-slate-500">{description}</p></div>
         <Button variant="outline" onClick={exportCsv} disabled={rows.length === 0}><Download className="mr-2 h-4 w-4" />Export CSV</Button>
       </div>
       <Card className="border-slate-200 bg-white shadow-sm"><CardContent className="flex flex-wrap items-end gap-4 pt-6">

@@ -14,7 +14,7 @@ export default function BackupPage() {
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Backup & Export</h1>
+        <h1 className="page-title">Backup & Export</h1>
         <p className="text-gray-500 mt-2">Manage your data backups and export records to CSV.</p>
       </div>
 

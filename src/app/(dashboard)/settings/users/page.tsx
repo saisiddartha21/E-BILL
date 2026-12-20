@@ -27,7 +27,7 @@ export default function UsersPage() {
   return (
     <div className="p-6 space-y-6 max-w-6xl mx-auto">
       <div className="flex justify-between items-center">
-        <h1 className="text-3xl font-bold tracking-tight">User Management</h1>
+        <h1 className="page-title">User Management</h1>
         <Button onClick={() => alert('Add user modal would open here')}>Add User</Button>
       </div>
 

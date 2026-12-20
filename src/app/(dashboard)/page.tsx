@@ -44,7 +44,7 @@ export default function DashboardPage() {
         <div className="h-8 w-48 rounded-lg bg-slate-200" />
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {Array.from({ length: 8 }).map((_, index) => (
-            <div key={index} className="h-28 rounded-xl bg-white border border-slate-200 shadow-2xs" />
+            <div key={index} className="surface h-32" />
           ))}
         </div>
       </div>
@@ -67,7 +67,7 @@ export default function DashboardPage() {
             </div>
             <button
               onClick={() => window.location.reload()}
-              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 transition-colors shadow-2xs"
+              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 transition-colors shadow-soft"
             >
               <RefreshCw size={14} /> Retry
             </button>
@@ -80,184 +80,185 @@ export default function DashboardPage() {
   return (
     <div className="space-y-6">
 
-      {/* Header & New Invoice Action Button */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Executive Dashboard
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Real-time overview of sales, stock, receivables, and accounting.
-          </p>
+      {/* Hero */}
+      <div className="brand-gradient relative overflow-hidden rounded-3xl p-6 text-white shadow-xl sm:p-8">
+        <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-blue-400/25 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-28 right-40 h-56 w-56 rounded-full bg-amber-400/20 blur-3xl" />
+        <div className="relative flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.28em] text-amber-300">Sri Vaishnavi Traders</p>
+            <h1 className="mt-2 text-3xl font-extrabold tracking-tight">Executive Dashboard</h1>
+            <p className="mt-1.5 max-w-xl text-sm text-white/70">Real-time overview of sales, stock, receivables and accounting.</p>
+            <div className="mt-5 flex flex-wrap gap-2 text-xs font-semibold">
+              <span className="rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15">Today {formatCurrency(data.todaySales)}</span>
+              <span className="rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15">This month {formatCurrency(data.monthlySales)}</span>
+              <span className="rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15">Receivables {formatCurrency(data.totalOutstanding)}</span>
+            </div>
+          </div>
+          <Link href="/invoices/new"
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-amber-400 px-5 py-3 text-sm font-bold text-blue-950 shadow-lg transition hover:bg-amber-300 active:scale-[.98]">
+            <FilePlus size={17} /> Create New Invoice <ArrowUpRight size={15} />
+          </Link>
         </div>
-
-        <Link
-          href="/invoices/new"
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 transition-colors"
-        >
-          <FilePlus size={16} />
-          Create New Invoice
-          <ArrowUpRight size={14} />
-        </Link>
       </div>
 
       {/* Clean White Metric Cards */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {/* Today's Sales */}
-        <Card className="bg-white border border-slate-200 shadow-2xs hover:shadow-sm transition-shadow">
-          <CardContent className="p-4">
+        <Card className="stat-card">
+          <CardContent className="p-0">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">
                 Today's Sales
               </span>
-              <div className="h-8 w-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100">
-                <IndianRupee className="w-4 h-4" />
+              <div className="h-10 w-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100">
+                <IndianRupee className="h-5 w-5" />
               </div>
             </div>
-            <div className="mt-2 text-2xl font-bold text-slate-900 tracking-tight">
+            <div className="mt-3 text-[28px] font-extrabold leading-none tracking-tight text-slate-900">
               {formatCurrency(data.todaySales)}
             </div>
-            <p className="mt-1 text-[11px] text-slate-500 font-medium">
+            <p className="mt-2 text-xs text-slate-500 font-medium">
               {data.todayInvoiceCount} sales invoices generated today
             </p>
           </CardContent>
         </Card>
 
         {/* Monthly Sales */}
-        <Card className="bg-white border border-slate-200 shadow-2xs hover:shadow-sm transition-shadow">
-          <CardContent className="p-4">
+        <Card className="stat-card">
+          <CardContent className="p-0">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">
                 Monthly Sales
               </span>
-              <div className="h-8 w-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
-                <TrendingUp className="w-4 h-4" />
+              <div className="h-10 w-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
+                <TrendingUp className="h-5 w-5" />
               </div>
             </div>
-            <div className="mt-2 text-2xl font-bold text-slate-900 tracking-tight">
+            <div className="mt-3 text-[28px] font-extrabold leading-none tracking-tight text-slate-900">
               {formatCurrency(data.monthlySales)}
             </div>
-            <p className="mt-1 text-[11px] text-emerald-600 font-medium">
+            <p className="mt-2 text-xs text-emerald-600 font-medium">
               Cumulative gross revenue
             </p>
           </CardContent>
         </Card>
 
         {/* Total Purchases */}
-        <Card className="bg-white border border-slate-200 shadow-2xs hover:shadow-sm transition-shadow">
-          <CardContent className="p-4">
+        <Card className="stat-card">
+          <CardContent className="p-0">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">
                 Total Purchases
               </span>
-              <div className="h-8 w-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-100">
-                <ShoppingCart className="w-4 h-4" />
+              <div className="h-10 w-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-100">
+                <ShoppingCart className="h-5 w-5" />
               </div>
             </div>
-            <div className="mt-2 text-2xl font-bold text-slate-900 tracking-tight">
+            <div className="mt-3 text-[28px] font-extrabold leading-none tracking-tight text-slate-900">
               {formatCurrency(data.monthlyPurchases)}
             </div>
-            <p className="mt-1 text-[11px] text-slate-500 font-medium">
+            <p className="mt-2 text-xs text-slate-500 font-medium">
               Procurement this billing cycle
             </p>
           </CardContent>
         </Card>
 
         {/* Outstanding Receivables */}
-        <Card className="bg-white border border-slate-200 shadow-2xs hover:shadow-sm transition-shadow">
-          <CardContent className="p-4">
+        <Card className="stat-card">
+          <CardContent className="p-0">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">
                 Receivables
               </span>
-              <div className="h-8 w-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center border border-purple-100">
-                <TrendingDown className="w-4 h-4" />
+              <div className="h-10 w-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center border border-purple-100">
+                <TrendingDown className="h-5 w-5" />
               </div>
             </div>
-            <div className="mt-2 text-2xl font-bold text-slate-900 tracking-tight">
+            <div className="mt-3 text-[28px] font-extrabold leading-none tracking-tight text-slate-900">
               {formatCurrency(data.totalOutstanding)}
             </div>
-            <p className="mt-1 text-[11px] text-slate-500 font-medium">
+            <p className="mt-2 text-xs text-slate-500 font-medium">
               Outstanding credit balance
             </p>
           </CardContent>
         </Card>
 
         {/* Supplier Payables */}
-        <Card className="bg-white border border-slate-200 shadow-2xs hover:shadow-sm transition-shadow">
-          <CardContent className="p-4">
+        <Card className="stat-card">
+          <CardContent className="p-0">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">
                 Supplier Payables
               </span>
-              <div className="h-8 w-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center border border-rose-100">
-                <CreditCard className="w-4 h-4" />
+              <div className="h-10 w-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center border border-rose-100">
+                <CreditCard className="h-5 w-5" />
               </div>
             </div>
-            <div className="mt-2 text-2xl font-bold text-slate-900 tracking-tight">
+            <div className="mt-3 text-[28px] font-extrabold leading-none tracking-tight text-slate-900">
               {formatCurrency(data.supplierPayables)}
             </div>
-            <p className="mt-1 text-[11px] text-slate-500 font-medium">
+            <p className="mt-2 text-xs text-slate-500 font-medium">
               Accounts payable liabilities
             </p>
           </CardContent>
         </Card>
 
         {/* Total Products */}
-        <Card className="bg-white border border-slate-200 shadow-2xs hover:shadow-sm transition-shadow">
-          <CardContent className="p-4">
+        <Card className="stat-card">
+          <CardContent className="p-0">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">
                 Catalog Items
               </span>
-              <div className="h-8 w-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-100">
-                <Package className="w-4 h-4" />
+              <div className="h-10 w-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-100">
+                <Package className="h-5 w-5" />
               </div>
             </div>
-            <div className="mt-2 text-2xl font-bold text-slate-900 tracking-tight">
+            <div className="mt-3 text-[28px] font-extrabold leading-none tracking-tight text-slate-900">
               {data.totalProducts}
             </div>
-            <p className="mt-1 text-[11px] text-slate-500 font-medium">
+            <p className="mt-2 text-xs text-slate-500 font-medium">
               Active SKU count in inventory
             </p>
           </CardContent>
         </Card>
 
         {/* Low Stock Alerts */}
-        <Card className="bg-white border border-slate-200 shadow-2xs hover:shadow-sm transition-shadow">
-          <CardContent className="p-4">
+        <Card className="stat-card">
+          <CardContent className="p-0">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">
                 Stock Alerts
               </span>
-              <div className={`h-8 w-8 rounded-lg flex items-center justify-center border ${data.lowStockCount > 0 ? "bg-rose-50 text-rose-600 border-rose-100" : "bg-emerald-50 text-emerald-600 border-emerald-100"}`}>
-                {data.lowStockCount > 0 ? <ShieldAlert className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
+              <div className={`h-10 w-10 rounded-xl flex items-center justify-center border ${data.lowStockCount > 0 ? "bg-rose-50 text-rose-600 border-rose-100" : "bg-emerald-50 text-emerald-600 border-emerald-100"}`}>
+                {data.lowStockCount > 0 ? <ShieldAlert className="h-5 w-5" /> : <CheckCircle2 className="h-5 w-5" />}
               </div>
             </div>
-            <div className={`mt-2 text-2xl font-bold tracking-tight ${data.lowStockCount > 0 ? "text-rose-600" : "text-slate-900"}`}>
+            <div className={`mt-3 text-[28px] font-extrabold leading-none tracking-tight ${data.lowStockCount > 0 ? "text-rose-600" : "text-slate-900"}`}>
               {data.lowStockCount}
             </div>
-            <p className="mt-1 text-[11px] text-slate-500 font-medium">
+            <p className="mt-2 text-xs text-slate-500 font-medium">
               {data.lowStockCount > 0 ? "Items below reorder threshold" : "All SKUs safely stocked"}
             </p>
           </CardContent>
         </Card>
 
         {/* Total Customers */}
-        <Card className="bg-white border border-slate-200 shadow-2xs hover:shadow-sm transition-shadow">
-          <CardContent className="p-4">
+        <Card className="stat-card">
+          <CardContent className="p-0">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">
                 Customers
               </span>
-              <div className="h-8 w-8 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center border border-teal-100">
-                <Users className="w-4 h-4" />
+              <div className="h-10 w-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center border border-teal-100">
+                <Users className="h-5 w-5" />
               </div>
             </div>
-            <div className="mt-2 text-2xl font-bold text-slate-900 tracking-tight">
+            <div className="mt-3 text-[28px] font-extrabold leading-none tracking-tight text-slate-900">
               {data.totalCustomers}
             </div>
-            <p className="mt-1 text-[11px] text-slate-500 font-medium">
+            <p className="mt-2 text-xs text-slate-500 font-medium">
               Registered buyers
             </p>
           </CardContent>
@@ -278,12 +279,12 @@ export default function DashboardPage() {
             <Link
               key={i}
               href={act.href}
-              className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-2xs hover:border-slate-300 hover:bg-slate-50/80 transition-colors"
+              className="surface group flex items-center gap-3 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-lift"
             >
-              <div className={`p-2 rounded-lg ${act.color}`}>
+              <div className={`rounded-xl p-2.5 ${act.color}`}>
                 <Icon size={18} />
               </div>
-              <span className="text-xs font-semibold text-slate-800">
+              <span className="text-[13px] font-bold text-slate-800 group-hover:text-blue-800">
                 {act.label}
               </span>
             </Link>
@@ -294,38 +295,38 @@ export default function DashboardPage() {
       {/* Clean White Charts */}
       <div className="grid gap-6 md:grid-cols-2">
         {/* Daily Sales Bar Chart */}
-        <Card className="border border-slate-200 bg-white text-slate-900 shadow-2xs rounded-xl">
-          <CardHeader className="border-b border-slate-100 pb-3">
-            <CardTitle className="text-sm font-bold text-slate-800 flex items-center justify-between">
+        <Card className="surface overflow-hidden">
+          <CardHeader className="border-b border-slate-100 px-6 pb-4 pt-5">
+            <CardTitle className="flex items-center justify-between text-[15px] font-bold text-slate-900">
               <span>Daily Sales (Last 7 Days)</span>
               <span className="text-[10px] font-mono font-semibold text-blue-600 uppercase">TREND ANALYSIS</span>
             </CardTitle>
           </CardHeader>
-          <CardContent className="h-64 pt-4">
+          <CardContent className="h-72 px-4 pb-4 pt-5">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data.dailySales}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                <XAxis dataKey="date" stroke="#94a3b8" tick={{ fill: "#64748b", fontSize: 11 }} />
-                <YAxis stroke="#94a3b8" tick={{ fill: "#64748b", fontSize: 11 }} />
+                <XAxis dataKey="date" stroke="transparent" tick={{ fill: "#64748b", fontSize: 11 }} tickLine={false} axisLine={false} />
+                <YAxis stroke="transparent" tick={{ fill: "#64748b", fontSize: 11 }} tickLine={false} axisLine={false} />
                 <RechartsTooltip
-                  contentStyle={{ backgroundColor: "#ffffff", borderColor: "#e2e8f0", borderRadius: "8px", color: "#0f172a", boxShadow: "0 4px 12px rgba(0,0,0,0.05)" }}
+                  contentStyle={{ backgroundColor: "#ffffff", borderColor: "#e2e8f0", borderRadius: "12px", border: "1px solid #e2e8f0", fontSize: 13, fontWeight: 600, color: "#0f172a", boxShadow: "0 4px 12px rgba(0,0,0,0.05)" }}
                   formatter={(value) => [formatCurrency(value as number), "Sales"]}
                 />
-                <Bar name="Sales" dataKey="sales" fill="#2563eb" radius={[4, 4, 0, 0]} />
+                <Bar name="Sales" dataKey="sales" fill="#2563eb" radius={[6, 6, 0, 0]} maxBarSize={42} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>
         </Card>
 
         {/* Monthly Sales Area Chart */}
-        <Card className="border border-slate-200 bg-white text-slate-900 shadow-2xs rounded-xl">
-          <CardHeader className="border-b border-slate-100 pb-3">
-            <CardTitle className="text-sm font-bold text-slate-800 flex items-center justify-between">
+        <Card className="surface overflow-hidden">
+          <CardHeader className="border-b border-slate-100 px-6 pb-4 pt-5">
+            <CardTitle className="flex items-center justify-between text-[15px] font-bold text-slate-900">
               <span>Monthly Sales Trajectory</span>
               <span className="text-[10px] font-mono font-semibold text-emerald-600 uppercase">6-MONTH CURVE</span>
             </CardTitle>
           </CardHeader>
-          <CardContent className="h-64 pt-4">
+          <CardContent className="h-72 px-4 pb-4 pt-5">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={data.monthlySalesChart}>
                 <defs>
@@ -335,61 +336,61 @@ export default function DashboardPage() {
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                <XAxis dataKey="month" stroke="#94a3b8" tick={{ fill: "#64748b", fontSize: 11 }} />
-                <YAxis stroke="#94a3b8" tick={{ fill: "#64748b", fontSize: 11 }} />
+                <XAxis dataKey="month" stroke="transparent" tick={{ fill: "#64748b", fontSize: 11 }} tickLine={false} axisLine={false} />
+                <YAxis stroke="transparent" tick={{ fill: "#64748b", fontSize: 11 }} tickLine={false} axisLine={false} />
                 <RechartsTooltip
-                  contentStyle={{ backgroundColor: "#ffffff", borderColor: "#e2e8f0", borderRadius: "8px", color: "#0f172a" }}
+                  contentStyle={{ backgroundColor: "#ffffff", borderColor: "#e2e8f0", borderRadius: "12px", border: "1px solid #e2e8f0", fontSize: 13, fontWeight: 600, color: "#0f172a" }}
                   formatter={(value) => [formatCurrency(value as number), "Revenue"]}
                 />
-                <Area type="monotone" dataKey="sales" stroke="#10b981" strokeWidth={2} fill="url(#areaGradientLight)" />
+                <Area type="monotone" dataKey="sales" stroke="#10b981" strokeWidth={2.5} fill="url(#areaGradientLight)" />
               </AreaChart>
             </ResponsiveContainer>
           </CardContent>
         </Card>
 
         {/* Top 5 Selling Products */}
-        <Card className="border border-slate-200 bg-white text-slate-900 shadow-2xs rounded-xl">
-          <CardHeader className="border-b border-slate-100 pb-3">
-            <CardTitle className="text-sm font-bold text-slate-800 flex items-center justify-between">
+        <Card className="surface overflow-hidden">
+          <CardHeader className="border-b border-slate-100 px-6 pb-4 pt-5">
+            <CardTitle className="flex items-center justify-between text-[15px] font-bold text-slate-900">
               <span>Top Selling Products</span>
               <span className="text-[10px] font-mono font-semibold text-amber-600 uppercase">HIGH DEMAND</span>
             </CardTitle>
           </CardHeader>
-          <CardContent className="h-64 pt-4">
+          <CardContent className="h-72 px-4 pb-4 pt-5">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart layout="vertical" data={data.topProducts}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                <XAxis type="number" stroke="#94a3b8" tick={{ fill: "#64748b", fontSize: 11 }} />
-                <YAxis dataKey="name" type="category" width={110} tick={{ fontSize: 11, fill: "#64748b" }} stroke="#94a3b8" />
+                <XAxis type="number" stroke="transparent" tick={{ fill: "#64748b", fontSize: 11 }} tickLine={false} axisLine={false} />
+                <YAxis dataKey="name" type="category" width={110} tick={{ fontSize: 11, fill: "#64748b" }} tickLine={false} axisLine={false} stroke="transparent" />
                 <RechartsTooltip
-                  contentStyle={{ backgroundColor: "#ffffff", borderColor: "#e2e8f0", borderRadius: "8px", color: "#0f172a" }}
+                  contentStyle={{ backgroundColor: "#ffffff", borderColor: "#e2e8f0", borderRadius: "12px", border: "1px solid #e2e8f0", fontSize: 13, fontWeight: 600, color: "#0f172a" }}
                 />
-                <Bar name="Quantity sold" dataKey="quantity" fill="#f59e0b" radius={[0, 4, 4, 0]} />
+                <Bar name="Quantity sold" dataKey="quantity" fill="#f59e0b" radius={[0, 6, 6, 0]} maxBarSize={26} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>
         </Card>
 
         {/* Sales vs Purchases Comparison */}
-        <Card className="border border-slate-200 bg-white text-slate-900 shadow-2xs rounded-xl">
-          <CardHeader className="border-b border-slate-100 pb-3">
-            <CardTitle className="text-sm font-bold text-slate-800 flex items-center justify-between">
+        <Card className="surface overflow-hidden">
+          <CardHeader className="border-b border-slate-100 px-6 pb-4 pt-5">
+            <CardTitle className="flex items-center justify-between text-[15px] font-bold text-slate-900">
               <span>Sales vs Purchases Balance</span>
               <span className="text-[10px] font-mono font-semibold text-blue-600 uppercase">FINANCIAL RATIO</span>
             </CardTitle>
           </CardHeader>
-          <CardContent className="h-64 pt-4">
+          <CardContent className="h-72 px-4 pb-4 pt-5">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={data.salesVsPurchases}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                <XAxis dataKey="month" stroke="#94a3b8" tick={{ fill: "#64748b", fontSize: 11 }} />
-                <YAxis stroke="#94a3b8" tick={{ fill: "#64748b", fontSize: 11 }} />
+                <XAxis dataKey="month" stroke="transparent" tick={{ fill: "#64748b", fontSize: 11 }} tickLine={false} axisLine={false} />
+                <YAxis stroke="transparent" tick={{ fill: "#64748b", fontSize: 11 }} tickLine={false} axisLine={false} />
                 <RechartsTooltip
-                  contentStyle={{ backgroundColor: "#ffffff", borderColor: "#e2e8f0", borderRadius: "8px", color: "#0f172a" }}
+                  contentStyle={{ backgroundColor: "#ffffff", borderColor: "#e2e8f0", borderRadius: "12px", border: "1px solid #e2e8f0", fontSize: 13, fontWeight: 600, color: "#0f172a" }}
                   formatter={(value) => formatCurrency(value as number)}
                 />
-                <Legend /><Line name="Sales" type="monotone" dataKey="sales" stroke="#2563eb" strokeWidth={2} dot={{ r: 3, fill: "#2563eb" }} />
-                <Line name="Purchases" type="monotone" dataKey="purchases" stroke="#f59e0b" strokeWidth={2} dot={{ r: 3, fill: "#f59e0b" }} />
+                <Legend /><Line name="Sales" type="monotone" dataKey="sales" stroke="#2563eb" strokeWidth={2.5} dot={{ r: 3, fill: "#2563eb" }} />
+                <Line name="Purchases" type="monotone" dataKey="purchases" stroke="#f59e0b" strokeWidth={2.5} dot={{ r: 3, fill: "#f59e0b" }} />
               </LineChart>
             </ResponsiveContainer>
           </CardContent>
@@ -399,9 +400,9 @@ export default function DashboardPage() {
       {/* Clean White Recent Tables */}
       <div className="grid gap-6 md:grid-cols-2">
         {/* Recent Sales Invoices */}
-        <Card className="border border-slate-200 bg-white text-slate-900 shadow-2xs rounded-xl overflow-hidden">
-          <CardHeader className="border-b border-slate-100 pb-3">
-            <CardTitle className="text-sm font-bold text-slate-800 flex items-center justify-between">
+        <Card className="surface overflow-hidden">
+          <CardHeader className="border-b border-slate-100 px-6 pb-4 pt-5">
+            <CardTitle className="flex items-center justify-between text-[15px] font-bold text-slate-900">
               <span>Recent Sales Invoices</span>
               <Link
                 href="/invoices"
@@ -450,9 +451,9 @@ export default function DashboardPage() {
         </Card>
 
         {/* Recent Purchases */}
-        <Card className="border border-slate-200 bg-white text-slate-900 shadow-2xs rounded-xl overflow-hidden">
-          <CardHeader className="border-b border-slate-100 pb-3">
-            <CardTitle className="text-sm font-bold text-slate-800 flex items-center justify-between">
+        <Card className="surface overflow-hidden">
+          <CardHeader className="border-b border-slate-100 px-6 pb-4 pt-5">
+            <CardTitle className="flex items-center justify-between text-[15px] font-bold text-slate-900">
               <span>Recent Purchases</span>
               <Link
                 href="/purchases"

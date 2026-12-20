@@ -55,7 +55,7 @@ export default function CustomersPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <h1 className="text-2xl font-bold tracking-tight">Customers</h1>
+        <h1 className="page-title">Customers</h1>
         <Button asChild><Link href="/customers/new"><Plus className="mr-2 h-4 w-4" /> Add Customer</Link></Button>
       </div>
 

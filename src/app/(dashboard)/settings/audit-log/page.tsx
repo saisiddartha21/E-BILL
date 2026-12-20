@@ -42,7 +42,7 @@ export default function AuditLogPage() {
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h1 className="text-3xl font-bold tracking-tight">Audit Logs</h1>
+        <h1 className="page-title">Audit Logs</h1>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-4">

@@ -31,9 +31,9 @@ export default function PurchaseReturnsPage() {
   };
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h1 className="text-3xl font-bold">Purchase Returns</h1>
+        <h1 className="page-title">Purchase Returns</h1>
         <Button asChild><Link href="/purchase-returns/new"><Plus className="w-4 h-4 mr-2" /> New Purchase Return</Link></Button>
       </div>
 

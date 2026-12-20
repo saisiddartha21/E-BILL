@@ -35,7 +35,7 @@ export default function ProfitReportPage() {
   ] : [];
   return (
     <div className="space-y-6">
-      <div><h1 className="text-2xl font-bold tracking-tight text-slate-900">Profit Report</h1>
+      <div><h1 className="page-title">Profit Report</h1>
       <p className="mt-1 text-sm text-slate-500">Gross profit based on taxable sales value minus product purchase cost. No dates = current financial year.</p></div>
       <Card className="border-slate-200 bg-white shadow-sm"><CardContent className="flex flex-wrap items-end gap-4 pt-6">
         <div className="space-y-1.5"><Label htmlFor="profit-from">From date</Label><Input id="profit-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="w-44" /></div>

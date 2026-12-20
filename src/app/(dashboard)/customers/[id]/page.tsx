@@ -81,7 +81,7 @@ export default function CustomerProfilePage({ params }: { params: { id: string }
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold">{customer.name}</h1>
+        <h1 className="page-title">{customer.name}</h1>
         <div className="space-x-2">
           <Button variant="outline" onClick={() => router.push(`/customers/${customer.id}/edit`)}>Edit</Button>
           <Dialog open={paymentDialog} onOpenChange={setPaymentDialog}>
@@ -135,7 +135,7 @@ export default function CustomerProfilePage({ params }: { params: { id: string }
         </Card>
         <Card>
           <CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Total Invoices</CardTitle></CardHeader>
-          <CardContent><div className="text-2xl font-bold">{customer.invoices?.length || 0}</div></CardContent>
+          <CardContent><div className="page-title">{customer.invoices?.length || 0}</div></CardContent>
         </Card>
         <Card className="col-span-1 md:col-span-2">
           <CardContent className="p-4 grid grid-cols-2 gap-4 text-sm">

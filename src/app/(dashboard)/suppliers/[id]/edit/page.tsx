@@ -87,11 +87,11 @@ export default function EditSupplierPage() {
   if (fetching) return <div className="p-6">Loading...</div>;
 
   return (
-    <div className="p-6 max-w-4xl mx-auto space-y-6">
+    <div className="max-w-4xl mx-auto space-y-6">
       <div className="flex items-center gap-4">
         <Button asChild variant="ghost" size="icon" aria-label="Go back"><Link href={`/suppliers/${params.id}`}><ArrowLeft className="h-5 w-5" /></Link></Button>
         <div>
-          <h1 className="text-3xl font-bold">Edit Supplier</h1>
+          <h1 className="page-title">Edit Supplier</h1>
         </div>
       </div>
 

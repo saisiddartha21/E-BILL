@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { Download, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -83,7 +83,7 @@ export default function ReportTable({
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">{title}</h1>
+          <h1 className="page-title">{title}</h1>
           <p className="mt-1 text-sm text-slate-500">{description}</p>
         </div>
         <Button variant="outline" onClick={exportCsv} disabled={rows.length === 0}>
@@ -109,7 +109,7 @@ export default function ReportTable({
       )}
 
       <Card className="overflow-hidden border-slate-200 bg-white shadow-sm">
-        <CardHeader className="border-b border-slate-100"><CardTitle className="text-base">{title}</CardTitle></CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between border-b border-slate-100 px-6 py-4"><CardTitle className="text-base">{title}</CardTitle><span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700 ring-1 ring-blue-100">{rows.length} record{rows.length === 1 ? '' : 's'}</span></CardHeader>
         <CardContent className="overflow-x-auto p-0">
           <Table>
             <TableHeader className="bg-slate-50">
@@ -126,6 +126,18 @@ export default function ReportTable({
                 </TableRow>
               ))}
             </TableBody>
+            {!loading && rows.length > 0 && columns.some((c) => c.format === 'currency' || c.format === 'number') && (
+              <TableFooter className="bg-slate-50 font-bold text-slate-900">
+                <TableRow>
+                  {columns.map((c, i) => (
+                    <TableCell key={c.key} className={c.align === 'right' ? 'text-right' : c.align === 'center' ? 'text-center' : ''}>
+                      {i === 0 ? 'Total' : (c.format === 'currency' || c.format === 'number')
+                        ? display(rows.reduce((sum, row) => sum + (Number(row[c.key]) || 0), 0), c.format) : ''}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              </TableFooter>
+            )}
           </Table>
         </CardContent>
       </Card>

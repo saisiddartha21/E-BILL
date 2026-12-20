@@ -25,9 +25,9 @@ export default function PurchaseDetailPage() {
   if (!purchase || purchase.error) return <div className="p-6 text-red-500">Purchase not found</div>;
 
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-6">
+    <div className="max-w-5xl mx-auto space-y-6">
       <div className="flex justify-between items-center">
-        <h1 className="text-3xl font-bold">Purchase #{purchase.purchaseNumber}</h1>
+        <h1 className="page-title">Purchase #{purchase.purchaseNumber}</h1>
         <Button variant="outline" onClick={() => window.print()}>Print</Button>
       </div>
 

@@ -63,19 +63,14 @@ export default function LoginPage() {
 
   return (
     <div className="w-full">
-      <Card className="w-full border border-slate-200 bg-white p-2 shadow-lg rounded-2xl">
-        <CardHeader className="space-y-2 text-center pt-6 pb-2">
-          <div className="mx-auto flex justify-center mb-1">
-            <div className="h-16 w-16 rounded-xl bg-blue-600 flex items-center justify-center text-white text-xl font-bold shadow-md">
-              SV
-            </div>
+      <Card className="w-full rounded-3xl p-2">
+        <CardHeader className="space-y-2 pb-2 pt-7 text-center">
+          <div className="mx-auto mb-1 flex justify-center lg:hidden">
+            <div className="brand-gradient flex h-16 w-16 items-center justify-center rounded-2xl text-xl font-extrabold text-white shadow-lg">SV</div>
           </div>
-
-          <CardTitle className="text-xl font-bold tracking-tight text-slate-900">
-            SRI VAISHNAVI TRADERS
-          </CardTitle>
-          <CardDescription className="text-xs text-slate-500 font-medium">
-            Plumbing & Sanitary Billing System
+          <CardTitle className="text-2xl font-extrabold tracking-tight text-slate-900">Welcome back</CardTitle>
+          <CardDescription className="text-sm text-slate-500">
+            Sign in to Sri Vaishnavi Traders billing
           </CardDescription>
         </CardHeader>
 
@@ -94,7 +89,7 @@ export default function LoginPage() {
               <Input
                 id="username"
                 type="text"
-                placeholder="Enter operator username"
+                placeholder="Enter your username"
                 {...register('username')}
                 className={`bg-slate-50 border-slate-300 text-slate-900 placeholder:text-slate-400 rounded-lg focus-visible:ring-blue-600 focus-visible:border-blue-600 ${
                   errors.username ? 'border-rose-500' : ''
@@ -142,7 +137,7 @@ export default function LoginPage() {
           <CardFooter className="pt-2 pb-6 px-6">
             <Button
               type="submit"
-              className="w-full h-11 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg shadow-sm transition-colors"
+              className="h-12 w-full text-[15px]"
               disabled={isSubmitting}
             >
               {isSubmitting ? (

@@ -4,17 +4,38 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  LayoutDashboard, Receipt, Users, Truck, Package, Warehouse,
+  LayoutDashboard, Receipt, FilePlus2, Users, Truck, Package, Warehouse,
   ShoppingCart, RotateCcw, RotateCw, CreditCard, FileCheck,
-  FileText, BarChart3, Settings, LogOut, Menu, X, Sparkles
+  FileText, BarChart3, Settings, LogOut, Menu, X, Plus
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-type User = {
-  id: string;
-  name: string;
-  role: string;
-};
+type User = { id: string; name: string; role: string };
+
+const NAV: { section: string; items: { name: string; href: string; icon: any }[] }[] = [
+  { section: "Overview", items: [
+    { name: "Dashboard", href: "/", icon: LayoutDashboard },
+  ]},
+  { section: "Sales", items: [
+    { name: "Invoices", href: "/invoices", icon: Receipt },
+    { name: "New Invoice", href: "/invoices/new", icon: FilePlus2 },
+    { name: "Customers", href: "/customers", icon: Users },
+    { name: "Sales Returns", href: "/sales-returns", icon: RotateCcw },
+  ]},
+  { section: "Inventory", items: [
+    { name: "Products", href: "/products", icon: Package },
+    { name: "Stock", href: "/stock", icon: Warehouse },
+    { name: "Purchases", href: "/purchases", icon: ShoppingCart },
+    { name: "Purchase Returns", href: "/purchase-returns", icon: RotateCw },
+    { name: "Suppliers", href: "/suppliers", icon: Truck },
+  ]},
+  { section: "Finance & Compliance", items: [
+    { name: "Payments", href: "/payments", icon: CreditCard },
+    { name: "E-Invoice", href: "/e-invoice", icon: FileCheck },
+    { name: "E-Way Bill", href: "/e-way-bill", icon: FileText },
+    { name: "Reports", href: "/reports", icon: BarChart3 },
+  ]},
+];
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -27,192 +48,140 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     const fetchUser = async () => {
       try {
         const res = await fetch("/api/auth/me");
-        if (!res.ok) {
-          router.push("/login");
-          return;
-        }
+        if (!res.ok) { router.push("/login"); return; }
         const data = await res.json();
         setUser(data.user);
       } catch (error) {
         console.error("Failed to fetch user", error);
         router.push("/login");
-      } finally {
-        setIsLoading(false);
-      }
+      } finally { setIsLoading(false); }
     };
-
     fetchUser();
   }, [router]);
 
   const handleLogout = async () => {
-    try {
-      await fetch("/api/auth/logout", { method: "POST" });
-      router.push("/login");
-    } catch (error) {
-      console.error("Logout failed", error);
-    }
+    try { await fetch("/api/auth/logout", { method: "POST" }); router.push("/login"); }
+    catch (error) { console.error("Logout failed", error); }
   };
 
-  const navItems = [
-    { name: "Dashboard", href: "/", icon: LayoutDashboard },
-    { name: "Invoices", href: "/invoices", icon: Receipt },
-    { name: "New Invoice", href: "/invoices/new", icon: Receipt, sub: true },
-    { name: "Customers", href: "/customers", icon: Users },
-    { name: "Suppliers", href: "/suppliers", icon: Truck },
-    { name: "Products", href: "/products", icon: Package },
-    { name: "Stock", href: "/stock", icon: Warehouse },
-    { name: "Purchases", href: "/purchases", icon: ShoppingCart },
-    { name: "Sales Returns", href: "/sales-returns", icon: RotateCcw },
-    { name: "Purchase Returns", href: "/purchase-returns", icon: RotateCw },
-    { name: "Payments", href: "/payments", icon: CreditCard },
-    { name: "E-Invoice", href: "/e-invoice", icon: FileCheck },
-    { name: "E-Way Bill", href: "/e-way-bill", icon: FileText },
-    { name: "Reports", href: "/reports", icon: BarChart3 },
-  ];
-
-  if (user?.role === "ADMIN") {
-    navItems.push({ name: "Settings", href: "/settings", icon: Settings });
-  }
+  const sections = user?.role === "ADMIN"
+    ? [...NAV, { section: "System", items: [{ name: "Settings", href: "/settings", icon: Settings }] }]
+    : NAV;
+  const allItems = sections.flatMap((s) => s.items);
+  const matching = allItems.filter((n) => n.href === "/" ? pathname === "/" : pathname === n.href || pathname.startsWith(n.href + "/"));
+  const activeHref = matching.sort((a, b) => b.href.length - a.href.length)[0]?.href;
+  const pageTitle = allItems.find((n) => n.href === activeHref)?.name || "SRI VAISHNAVI TRADERS";
 
   if (isLoading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-slate-50 text-slate-700">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-10 w-10 rounded-full border-3 border-blue-600 border-t-transparent animate-spin" />
-          <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase">Loading…</p>
+      <div className="flex h-screen items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <div className="brand-gradient flex h-14 w-14 items-center justify-center rounded-2xl text-lg font-extrabold text-white shadow-lg">SV</div>
+          <div className="h-1.5 w-32 overflow-hidden rounded-full bg-slate-200">
+            <div className="h-full w-1/2 animate-pulse rounded-full bg-blue-700" />
+          </div>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Loading…</p>
         </div>
       </div>
     );
   }
-
   if (!user) return null;
 
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-100 text-slate-800 font-sans">
-
-      {/* Mobile Sidebar Overlay */}
+    <div className="flex h-screen overflow-hidden text-slate-800">
       {isSidebarOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-xs lg:hidden"
-          onClick={() => setIsSidebarOpen(false)}
-        />
+        <div className="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-sm lg:hidden" onClick={() => setIsSidebarOpen(false)} />
       )}
 
-      {/* Clean White Sidebar */}
-      <aside
-        className={cn(
-          "fixed inset-y-0 left-0 z-50 w-64 transform bg-white border-r border-slate-200 text-slate-700 transition-transform duration-200 ease-in-out lg:static lg:translate-x-0 shadow-sm flex flex-col justify-between",
-          isSidebarOpen ? "translate-x-0" : "-translate-x-full"
-        )}
-      >
-        <div>
-          {/* Sidebar Header */}
-          <div className="flex h-16 items-center justify-between gap-3 border-b border-slate-200 px-5 bg-white">
-            <div className="flex items-center gap-3">
-              <div className="h-9 w-9 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold shadow-sm">
-                SV
-              </div>
-              <div className="truncate">
-                <span className="block text-sm font-bold tracking-wide text-slate-900">SRI VAISHNAVI</span>
-                <span className="block text-[10px] font-semibold tracking-[0.2em] text-blue-600 uppercase">TRADERS</span>
+      <aside className={cn(
+        "brand-gradient fixed inset-y-0 left-0 z-50 flex w-[272px] flex-col text-white shadow-2xl transition-transform duration-300 lg:static lg:translate-x-0",
+        isSidebarOpen ? "translate-x-0" : "-translate-x-full"
+      )}>
+        <div className="flex items-center justify-between px-5 pb-5 pt-6">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 text-base font-extrabold ring-1 ring-white/25 backdrop-blur">SV</div>
+            <div>
+              <span className="block text-[15px] font-extrabold leading-tight tracking-wide">SRI VAISHNAVI</span>
+              <span className="block text-[10px] font-bold uppercase tracking-[0.32em] text-amber-300">Traders</span>
+            </div>
+          </div>
+          <button aria-label="Close menu" onClick={() => setIsSidebarOpen(false)} className="rounded-lg p-1.5 text-white/70 hover:bg-white/10 hover:text-white lg:hidden">
+            <X size={20} />
+          </button>
+        </div>
+        <div className="gold-line mx-5 h-px opacity-70" />
+
+        <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-5">
+          {sections.map((group) => (
+            <div key={group.section}>
+              <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.22em] text-white/45">{group.section}</p>
+              <div className="space-y-1">
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = activeHref === item.href;
+                  return (
+                    <Link key={item.href} href={item.href} onClick={() => setIsSidebarOpen(false)}
+                      className={cn(
+                        "group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-medium transition-all",
+                        isActive ? "bg-white text-blue-900 shadow-lg" : "text-white/75 hover:bg-white/10 hover:text-white"
+                      )}>
+                      {isActive && <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-amber-400" />}
+                      <Icon size={18} className={isActive ? "text-blue-800" : "text-white/55 group-hover:text-amber-300"} />
+                      <span>{item.name}</span>
+                    </Link>
+                  );
+                })}
               </div>
             </div>
-            <button aria-label="Close menu" onClick={() => setIsSidebarOpen(false)} className="lg:hidden text-slate-400 hover:text-slate-700">
-              <X size={20} />
-            </button>
-          </div>
+          ))}
+        </nav>
 
-          {/* Navigation Links */}
-          <nav className="h-[calc(100vh-8rem)] overflow-y-auto p-3 space-y-1 scrollbar-thin">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const matching = navItems.filter((n) => n.href === '/' ? pathname === '/' : pathname === n.href || pathname.startsWith(n.href + '/'));
-              const longestMatch = matching.sort((a, b) => b.href.length - a.href.length)[0];
-              const isActive = longestMatch?.href === item.href;
-
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setIsSidebarOpen(false)}
-                  className={cn(
-                    "flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium transition-colors",
-                    item.sub ? "ml-4" : "",
-                    isActive
-                      ? "bg-blue-50 text-blue-700 font-semibold border-l-4 border-blue-600"
-                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                  )}
-                >
-                  <Icon size={17} className={cn(isActive ? "text-blue-600" : "text-slate-400")} />
-                  <span>{item.name}</span>
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
-
-        {/* User Info Bottom Footer */}
-        <div className="p-3 border-t border-slate-200 bg-slate-50/50">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5 truncate">
-              <div className="h-8 w-8 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center">
+        <div className="m-3 rounded-2xl bg-white/[.07] p-3 ring-1 ring-white/10">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-400 text-sm font-extrabold text-blue-950">
                 {user.name.charAt(0).toUpperCase()}
               </div>
-              <div className="truncate">
-                <p className="text-xs font-bold text-slate-800 truncate">{user.name}</p>
-                <p className="text-[10px] text-slate-500 font-medium">{user.role}</p>
+              <div className="min-w-0">
+                <p className="truncate text-[13px] font-bold">{user.name}</p>
+                <p className="text-[11px] font-medium uppercase tracking-wider text-white/55">{user.role}</p>
               </div>
             </div>
-            <button
-              onClick={handleLogout}
-              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
-              title="Logout" aria-label="Logout"
-            >
-              <LogOut size={16} />
+            <button onClick={handleLogout} title="Logout" aria-label="Logout"
+              className="rounded-lg p-2 text-white/60 transition hover:bg-rose-500/20 hover:text-rose-200">
+              <LogOut size={17} />
             </button>
           </div>
         </div>
       </aside>
 
-      {/* Main Content Area */}
-      <div className="flex flex-1 flex-col min-w-0 overflow-hidden bg-slate-100">
-
-        {/* Clean White Top Header */}
-        <header className="flex h-16 items-center justify-between bg-white border-b border-slate-200 px-4 shadow-2xs z-30 lg:px-8">
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => setIsSidebarOpen(true)}
-              aria-label="Open menu" className="p-1.5 rounded-lg bg-slate-100 lg:hidden text-slate-600 hover:text-slate-900"
-            >
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <header className="z-30 flex h-[68px] items-center justify-between border-b border-slate-200/80 bg-white/85 px-4 backdrop-blur-xl lg:px-8">
+          <div className="flex items-center gap-3">
+            <button onClick={() => setIsSidebarOpen(true)} aria-label="Open menu"
+              className="rounded-xl border border-slate-200 bg-white p-2 text-slate-600 shadow-sm lg:hidden">
               <Menu size={20} />
             </button>
-            <p className="text-base font-bold tracking-tight text-slate-900 hidden sm:block">
-              SRI VAISHNAVI TRADERS
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">
-              <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="text-xs font-medium text-slate-700">{user.name} ({user.role})</span>
+            <div>
+              <p className="text-[15px] font-bold leading-tight text-slate-900">{pageTitle}</p>
+              <p className="hidden text-xs text-slate-500 sm:block">Sri Vaishnavi Traders · Billing & Inventory</p>
             </div>
-
-            <button
-              onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg border border-rose-200 transition-colors"
-            >
-              <LogOut size={14} />
-              <span>Logout</span>
-            </button>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="hidden items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 md:inline-flex">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" /> {user.name} · {user.role}
+            </span>
+            <Link href="/invoices/new"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-b from-blue-700 to-blue-800 px-4 py-2.5 text-[13px] font-semibold text-white shadow-[0_8px_20px_-8px_rgba(29,78,216,.55)] transition hover:from-blue-600 hover:to-blue-800 active:scale-[.98]">
+              <Plus size={16} /> New Invoice
+            </Link>
           </div>
         </header>
 
-        {/* Page Main Body */}
-        <main className="flex-1 overflow-y-auto p-4 lg:p-6 scrollbar-thin">
-          {children}
+        <main className="page-enter flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+          <div className="mx-auto w-full max-w-[1440px]">{children}</div>
         </main>
       </div>
     </div>
   );
 }
-

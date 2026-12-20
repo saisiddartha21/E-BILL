@@ -92,7 +92,7 @@ export default function EWayBillDetailPage() {
         <Link href="/e-way-bill" className="text-gray-500 hover:text-gray-900">
           <ArrowLeft className="w-5 h-5" />
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">Manage E-Way Bill</h1>
+        <h1 className="page-title">Manage E-Way Bill</h1>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -183,7 +183,7 @@ export default function EWayBillDetailPage() {
           </button>
           <button 
             onClick={handleSubmit}
-            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-sm font-medium"
+            className="px-4 py-2 bg-gradient-to-b from-blue-700 to-blue-800 text-white shadow-[0_8px_20px_-8px_rgba(29,78,216,.55)] hover:from-blue-600 hover:to-blue-800 rounded-md text-sm font-medium"
           >
             Submit E-Way Bill
           </button>

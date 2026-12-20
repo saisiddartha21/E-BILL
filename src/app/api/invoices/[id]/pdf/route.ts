@@ -70,6 +70,14 @@ export async function GET(request: Request, { params }: { params: { id: string }
       ];
     });
 
+    if (inv.isInterState) {
+      itemRows.push([
+        { text: '', alignment: 'center' },
+        { text: 'IGST', bold: true, italics: true, alignment: 'right' },
+        {}, {}, {}, {}, {},
+        { text: (inv.igstTotal ?? inv.totalTax ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), bold: true, alignment: 'right' }
+      ]);
+    } else {
     // CGST & SGST rows inside table
     itemRows.push([
       { text: '', alignment: 'center' },
@@ -92,6 +100,7 @@ export async function GET(request: Request, { params }: { params: { id: string }
       { text: '', alignment: 'center' },
       { text: halfSgstTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), bold: true, alignment: 'right' }
     ]);
+    }
 
     if (inv.roundOff !== undefined && inv.roundOff !== 0) {
       itemRows.push([
@@ -140,16 +149,18 @@ export async function GET(request: Request, { params }: { params: { id: string }
                             { text: [company.city, company.pincode].filter(Boolean).join(' - ') || '—' },
                             { text: `Cell: ${company.mobileNumber || '—'}` },
                             { text: `GSTIN/UIN: ${company.gstin || '—'}` },
-                            { text: `State Name: ${company.state || 'Telangana'}, Code : ${company.stateCode || '36'}` },
+                            { text: `State Name: ${company.state || 'Telangana'}, Code: ${company.stateCode || '36'}` },
                             { text: `E-Mail: ${company.email || '—'}`, margin: [0, 0, 0, 4] },
                             { text: 'Consignee (Ship to)', fontSize: 7.5, color: '#444' },
                             { text: inv.consigneeName || inv.customerName, bold: true },
                             { text: inv.consigneeAddress || inv.shippingAddress || inv.customerAddress || '—' },
-                            { text: `State Name: ${inv.consigneeState || inv.customerState || 'Telangana'}, Code : ${inv.consigneeStateCode || inv.customerStateCode || '36'}`, margin: [0, 0, 0, 4] },
+                            { text: `State Name: ${inv.consigneeState || inv.customerState || 'Telangana'}, Code: ${inv.consigneeStateCode || inv.customerStateCode || '36'}`, margin: [0, 0, 0, 4] },
                             { text: 'Buyer (Bill to)', fontSize: 7.5, color: '#444' },
                             { text: inv.customerName, bold: true },
                             { text: inv.customerAddress || '—' },
-                            { text: `State Name: ${inv.customerState || 'Telangana'}, Code : ${inv.customerStateCode || '36'}` },
+                            ...(inv.customerGstin ? [{ text: `GSTIN/UIN: ${inv.customerGstin}` }] : []),
+                            ...(inv.customerMobile ? [{ text: `Cell: ${inv.customerMobile}` }] : []),
+                            { text: `State Name: ${inv.customerState || 'Telangana'}, Code: ${inv.customerStateCode || '36'}` },
                             { text: `Place of Supply: ${inv.placeOfSupply || 'Telangana'}` }
                           ]
                         },
@@ -285,7 +296,8 @@ export async function GET(request: Request, { params }: { params: { id: string }
                       width: '50%',
                       stack: [
                         { text: 'Declaration', bold: true, decoration: 'underline', margin: [0, 0, 0, 2] },
-                        { text: 'We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.', fontSize: 7, color: '#333' }
+                        { text: 'We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.', fontSize: 7, color: '#333' },
+                        ...(company.termsAndConditions ? [{ text: `Terms: ${company.termsAndConditions}`, fontSize: 7, color: '#333', margin: [0, 3, 0, 0] }] : [])
                       ],
                       margin: [2, 2, 2, 2]
                     },
@@ -315,7 +327,7 @@ export async function GET(request: Request, { params }: { params: { id: string }
                       width: '50%',
                       stack: [
                         { text: `for ${company.companyName}`, bold: true, alignment: 'right' },
-                        { text: 'Authorised Signatory', alignment: 'right', margin: [0, 25, 0, 0] }
+                        { text: company.authorizedSignatory ? `${company.authorizedSignatory} · Authorised Signatory` : 'Authorised Signatory', alignment: 'right', margin: [0, 25, 0, 0] }
                       ],
                       margin: [2, 2, 2, 2]
                     }

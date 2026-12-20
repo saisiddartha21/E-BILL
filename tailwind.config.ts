@@ -56,15 +56,20 @@ const config: Config = {
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
       },
+      fontFamily: {
+        sans: ["var(--font-inter)", "Inter", "ui-sans-system", "system-ui", "sans-serif"],
+      },
       boxShadow: {
-        'glow-blue': '0 0 25px -5px rgba(56, 189, 248, 0.4), 0 0 10px -2px rgba(56, 189, 248, 0.3)',
-        'glow-gold': '0 0 25px -5px rgba(245, 158, 11, 0.4), 0 0 10px -2px rgba(245, 158, 11, 0.3)',
-        'glow-cyan': '0 0 25px -5px rgba(6, 182, 212, 0.4), 0 0 10px -2px rgba(6, 182, 212, 0.3)',
-        'glow-emerald': '0 0 25px -5px rgba(16, 185, 129, 0.4), 0 0 10px -2px rgba(16, 185, 129, 0.3)',
-        'glow-purple': '0 0 25px -5px rgba(168, 85, 247, 0.4), 0 0 10px -2px rgba(168, 85, 247, 0.3)',
-        'glass': '0 8px 32px 0 rgba(0, 0, 0, 0.25)',
-        'glass-card': '0 20px 40px -15px rgba(0, 0, 0, 0.3), inset 0 1px 1px 0 rgba(255, 255, 255, 0.15)',
-        'glass-hover': '0 25px 50px -12px rgba(56, 189, 248, 0.25), inset 0 1px 2px 0 rgba(255, 255, 255, 0.25)',
+        soft: '0 1px 2px rgba(15,23,42,.04), 0 10px 30px -18px rgba(15,23,42,.18)',
+        lift: '0 2px 4px rgba(15,23,42,.05), 0 18px 36px -18px rgba(15,23,42,.25)',
+        'glow-blue': '0 8px 24px -10px rgba(37,99,235,.45)',
+        'glow-gold': '0 8px 24px -10px rgba(217,164,65,.5)',
+        'glow-cyan': '0 8px 24px -10px rgba(8,145,178,.4)',
+        'glow-emerald': '0 8px 24px -10px rgba(5,150,105,.4)',
+        'glow-purple': '0 8px 24px -10px rgba(124,58,237,.4)',
+        glass: '0 10px 30px -18px rgba(15,23,42,.2)',
+        'glass-card': '0 10px 30px -18px rgba(15,23,42,.18)',
+        'glass-hover': '0 18px 36px -18px rgba(15,23,42,.25)',
       },
       keyframes: {
         "accordion-down": {

@@ -97,7 +97,7 @@ export default function CategoriesPage() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <Button asChild variant="ghost" size="icon" aria-label="Go back"><Link href="/products"><ArrowLeft className="w-5 h-5" /></Link></Button>
-          <h1 className="text-2xl font-bold">Manage Categories</h1>
+          <h1 className="page-title">Manage Categories</h1>
         </div>
 
         <Dialog open={isDialogOpen} onOpenChange={(open) => {

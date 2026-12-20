@@ -44,7 +44,7 @@ export default function EInvoicePage() {
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h1 className="text-3xl font-bold tracking-tight">E-Invoice</h1>
+        <h1 className="page-title">E-Invoice</h1>
       </div>
 
       <div className="bg-blue-50 border border-blue-200 p-4 rounded-lg flex items-start text-blue-800">

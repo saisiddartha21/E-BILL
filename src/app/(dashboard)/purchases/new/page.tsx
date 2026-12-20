@@ -99,7 +99,7 @@ export default function NewPurchasePage() {
   };
 
   return (
-    <div className="p-6 max-w-5xl mx-auto">
+    <div className="mx-auto max-w-5xl">
       <h1 className="text-3xl font-bold mb-6">New Purchase</h1>
       <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 mb-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -123,7 +123,7 @@ export default function NewPurchasePage() {
           <div>
             <label className="block mb-2 text-sm">Supplier</label>
             <select 
-              className="w-full border rounded p-2"
+              className="mt-1.5 flex h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-[inset_0_1px_2px_rgba(15,23,42,.04)] transition placeholder:text-slate-400 hover:border-slate-400 focus:border-blue-600 focus:outline-none focus:ring-4 focus:ring-blue-600/15"
               value={formData.supplierId}
               onChange={e => setFormData({...formData, supplierId: e.target.value})}
               required

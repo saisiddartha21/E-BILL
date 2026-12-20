@@ -47,12 +47,12 @@ export default function StockPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold">Stock Management</h1>
+      <h1 className="page-title">Stock Management</h1>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div className="bg-white p-4 rounded-lg border shadow-sm">
           <p className="text-sm text-gray-500">Total Products</p>
-          <p className="text-2xl font-bold">{products.length}</p>
+          <p className="page-title">{products.length}</p>
         </div>
         <div className="bg-white p-4 rounded-lg border shadow-sm">
           <p className="text-sm text-gray-500">Low Stock</p>
@@ -64,7 +64,7 @@ export default function StockPage() {
         </div>
         <div className="bg-white p-4 rounded-lg border shadow-sm">
           <p className="text-sm text-gray-500">Total Stock Value</p>
-          <p className="text-2xl font-bold">{formatCurrency(totalValue)}</p>
+          <p className="page-title">{formatCurrency(totalValue)}</p>
         </div>
       </div>
 

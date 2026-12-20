@@ -96,7 +96,7 @@ export default function NewProductPage() {
     <div className="max-w-4xl mx-auto space-y-6">
       <div className="flex items-center gap-4">
         <Button asChild variant="ghost" size="icon" aria-label="Go back"><Link href="/products"><ArrowLeft className="w-5 h-5" /></Link></Button>
-        <h1 className="text-2xl font-bold">Add New Product</h1>
+        <h1 className="page-title">Add New Product</h1>
       </div>
 
       <Card className="p-6">

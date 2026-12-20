@@ -31,9 +31,9 @@ export default function SalesReturnsPage() {
   };
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h1 className="text-3xl font-bold">Sales Returns</h1>
+        <h1 className="page-title">Sales Returns</h1>
         <Button asChild><Link href="/sales-returns/new"><Plus className="w-4 h-4 mr-2" /> New Sales Return</Link></Button>
       </div>
 

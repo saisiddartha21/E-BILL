@@ -40,12 +40,12 @@ export default function SupplierProfilePage() {
   if (!supplier) return <div className="p-6">Supplier not found.</div>;
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <Button asChild variant="ghost" size="icon" aria-label="Go back"><Link href="/suppliers"><ArrowLeft className="h-5 w-5" /></Link></Button>
           <div>
-            <h1 className="text-3xl font-bold">{supplier.name}</h1>
+            <h1 className="page-title">{supplier.name}</h1>
             <p className="text-muted-foreground">{supplier.mobile} {supplier.gstin ? `| GSTIN: ${supplier.gstin}` : ''}</p>
           </div>
         </div>

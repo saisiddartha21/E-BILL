@@ -66,7 +66,7 @@ export default function InvoiceDetailPage() {
   const halfSgstTotal = invoice.sgstTotal ?? ((invoice.totalTax || 0) / 2);
 
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-6">
+    <div className="max-w-5xl mx-auto space-y-6">
       {/* Top Action Bar */}
       <div className="flex justify-between items-center print:hidden">
         <Button variant="ghost" onClick={() => router.back()}><ArrowLeft className="mr-2 h-4 w-4" /> Back</Button>
@@ -105,6 +105,22 @@ export default function InvoiceDetailPage() {
         </div>
       </div>
 
+      {/* Screen summary (not printed) */}
+      <div className="surface grid grid-cols-2 gap-4 p-5 print:hidden md:grid-cols-5">
+        {[
+          { label: 'Grand Total', value: `₹${(invoice.grandTotal || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}` },
+          { label: 'Paid', value: `₹${(invoice.paidAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}` },
+          { label: 'Balance Due', value: `₹${(invoice.balanceAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}` },
+          { label: 'Payment', value: `${invoice.paymentMode || '—'} · ${invoice.paymentStatus || '—'}` },
+          { label: 'Status', value: invoice.status || '—' },
+        ].map((s) => (
+          <div key={s.label}>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{s.label}</p>
+            <p className={`mt-1 text-base font-extrabold ${s.label === 'Balance Due' && invoice.balanceAmount > 0 ? 'text-rose-600' : 'text-slate-900'}`}>{s.value}</p>
+          </div>
+        ))}
+      </div>
+
       {/* Tally Prime GST Tax Invoice Box */}
       <Card className="bg-white text-black p-4 shadow-lg print:shadow-none print:p-0 border-none font-sans text-xs" id="printable-invoice">
 
@@ -136,7 +152,7 @@ export default function InvoiceDetailPage() {
                 <p className="text-[11px] text-gray-700 font-medium">Consignee (Ship to)</p>
                 <p className="font-bold text-xs uppercase">{invoice.consigneeName || invoice.customerName}</p>
                 <p>{invoice.consigneeAddress || invoice.shippingAddress || invoice.customerAddress || '—'}</p>
-                <p>State Name: {invoice.consigneeState || invoice.customerState || 'Telangana'}, Code : {invoice.consigneeStateCode || invoice.customerStateCode || '36'}</p>
+                <p>State Name: {invoice.consigneeState || invoice.customerState || 'Telangana'}, Code: {invoice.consigneeStateCode || invoice.customerStateCode || '36'}</p>
               </div>
 
               {/* Buyer (Bill to) */}
@@ -144,8 +160,10 @@ export default function InvoiceDetailPage() {
                 <p className="text-[11px] text-gray-700 font-medium">Buyer (Bill to)</p>
                 <p className="font-bold text-xs uppercase">{invoice.customerName}</p>
                 <p>{invoice.customerAddress || '—'}</p>
-                <p>State Name: {invoice.customerState || 'Telangana'}, Code : {invoice.customerStateCode || '36'}</p>
-                <p>Place of Supply: {invoice.placeOfSupply || 'Telangana'}</p>
+                {invoice.customerGstin && <p>GSTIN/UIN: {invoice.customerGstin}</p>}
+                {invoice.customerMobile && <p>Cell: {invoice.customerMobile}</p>}
+                <p>State Name: {invoice.customerState || 'Telangana'}, Code: {invoice.customerStateCode || '36'}</p>
+                <p>Place of Supply: {invoice.placeOfSupply || '36-Telangana'}</p>
               </div>
             </div>
 
@@ -231,6 +249,15 @@ export default function InvoiceDetailPage() {
                   );
                 })}
 
+                {invoice.isInterState ? (
+                <tr>
+                  <td className="border-r border-black py-0.5"></td>
+                  <td className="border-r border-black px-2 py-0.5 text-right font-bold italic">IGST</td>
+                  <td className="border-r border-black"></td><td className="border-r border-black"></td>
+                  <td className="border-r border-black"></td><td className="border-r border-black"></td>
+                  <td className="border-r border-black"></td>
+                  <td className="px-2 py-0.5 text-right font-bold">{(invoice.igstTotal ?? invoice.totalTax ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                </tr>) : (<>
                 {/* CGST Row inside Table */}
                 <tr>
                   <td className="border-r border-black py-0.5"></td>
@@ -254,6 +281,7 @@ export default function InvoiceDetailPage() {
                   <td className="border-r border-black"></td>
                   <td className="px-2 py-0.5 text-right font-bold">{halfSgstTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                 </tr>
+                </>)}
 
                 {/* Round Off Row inside Table (if present) */}
                 {invoice.roundOff !== undefined && invoice.roundOff !== 0 && (
@@ -299,8 +327,8 @@ export default function InvoiceDetailPage() {
               <thead>
                 <tr className="border-b border-black">
                   <th rowSpan={2} className="border-r border-black px-2 py-1 text-center w-28">Taxable Value</th>
-                  <th colSpan={2} className="border-r border-black px-2 py-0.5 text-center">CGST</th>
-                  <th colSpan={2} className="border-r border-black px-2 py-0.5 text-center">SGST/UTGST</th>
+                  <th colSpan={2} className="border-r border-black px-2 py-0.5 text-center">{invoice.isInterState ? 'IGST' : 'CGST'}</th>
+                  <th colSpan={2} className="border-r border-black px-2 py-0.5 text-center">{invoice.isInterState ? '—' : 'SGST/UTGST'}</th>
                   <th rowSpan={2} className="px-2 py-1 text-center w-28">Total Tax Amount</th>
                 </tr>
                 <tr className="border-b border-black">
@@ -344,6 +372,9 @@ export default function InvoiceDetailPage() {
               <p className="text-[10px] text-gray-700 leading-tight">
                 We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.
               </p>
+              {company.termsAndConditions && (
+                <p className="text-[10px] text-gray-700 leading-tight"><span className="font-bold">Terms: </span>{company.termsAndConditions}</p>
+              )}
             </div>
             <div className="col-span-6 p-2 text-[11px] leading-tight space-y-0.5">
               <p className="font-bold">Company's Bank Details</p>
@@ -361,7 +392,7 @@ export default function InvoiceDetailPage() {
             </div>
             <div className="col-span-6 p-3 pt-4 text-right flex flex-col justify-between">
               <p className="font-bold">for {company.companyName}</p>
-              <p className="font-medium pt-8">Authorised Signatory</p>
+              <p className="font-medium pt-8">{company.authorizedSignatory ? `${company.authorizedSignatory} · ` : 'Authorised Signatory'}</p>
             </div>
           </div>
         </div>

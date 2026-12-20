@@ -96,11 +96,11 @@ export default function NewPaymentPage() {
   };
 
   return (
-    <div className="p-6 max-w-2xl mx-auto space-y-6">
+    <div className="max-w-2xl mx-auto space-y-6">
       <div className="flex items-center gap-4">
         <Button asChild variant="ghost" size="icon" aria-label="Go back"><Link href="/payments"><ArrowLeft className="h-5 w-5" /></Link></Button>
         <div>
-          <h1 className="text-3xl font-bold">Record Payment</h1>
+          <h1 className="page-title">Record Payment</h1>
         </div>
       </div>
 

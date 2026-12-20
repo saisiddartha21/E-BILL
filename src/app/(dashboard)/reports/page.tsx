@@ -19,17 +19,17 @@ export default function ReportsHubPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-3xl font-bold tracking-tight">Reports</h2>
-        <p className="text-muted-foreground">View and analyze your business data.</p>
+        <h1 className="page-title">Reports</h1>
+        <p className="page-subtitle">View and analyze your business data — sales, stock, GST and profit.</p>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {reports.map((report) => (
           <Link key={report.title} href={report.href}>
-            <Card className="hover:bg-muted/50 transition-colors cursor-pointer h-full">
+            <Card className="group h-full cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-lift">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-lg font-medium">{report.title}</CardTitle>
-                <report.icon className="h-5 w-5 text-muted-foreground" />
+                <CardTitle className="text-[17px] font-bold group-hover:text-blue-800">{report.title}</CardTitle>
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700 ring-1 ring-blue-100"><report.icon className="h-5 w-5" /></span>
               </CardHeader>
               <CardContent>
                 <CardDescription>{report.description}</CardDescription>
