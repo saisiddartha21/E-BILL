@@ -55,11 +55,12 @@ export async function GET(request: Request, { params }: { params: { id: string }
     const company = { ...rawCompany, companyName: (rawCompany.companyName || 'SRI VAISHNAVI TRADERS').replace(/ENTERPRISES/i, 'TRADERS') };
     const units: string[] = Array.from(new Set((inv.items || []).map((item: any) => item.unit || 'NOS')));
     const gstRates: number[] = Array.from(new Set((inv.items || []).map((item: any) => Number(item.gstRate) || 0)));
-    const halfRateLabel = inv.isInterState ? '—' : gstRates.length === 1 ? `${gstRates[0] / 2}%` : 'Mixed';
+    const halfRateLabel = inv.isInterState ? (gstRates.length === 1 ? `${gstRates[0]}%` : 'Mixed') : gstRates.length === 1 ? `${gstRates[0] / 2}%` : 'Mixed';
+    const sgstRateLabel = inv.isInterState ? '—' : halfRateLabel;
     const totalQty = inv.items?.reduce((sum: number, item: any) => sum + (Number(item.quantity) || 0), 0) || 0;
 
     const totalQtyLabel = units.length === 1 ? `${totalQty} ${units[0]}` : `${totalQty}`;
-    const halfCgstTotal = inv.cgstTotal ?? ((inv.totalTax || 0) / 2);
+    const halfCgstTotal = inv.isInterState ? (inv.igstTotal || 0) : (inv.cgstTotal ?? ((inv.totalTax || 0) / 2));
     const halfSgstTotal = inv.sgstTotal ?? ((inv.totalTax || 0) / 2);
 
     // Build Item table rows
@@ -318,7 +319,7 @@ export async function GET(request: Request, { params }: { params: { id: string }
                     body: [
                       [
                         { text: 'Taxable Value', rowSpan: 2, bold: true, color: '#ffffff', fillColor: NAVY, alignment: 'center' },
-                        { text: 'CGST', colSpan: 2, bold: true, color: '#ffffff', fillColor: NAVY, alignment: 'center' }, {},
+                        { text: inv.isInterState ? 'IGST' : 'CGST', colSpan: 2, bold: true, color: '#ffffff', fillColor: NAVY, alignment: 'center' }, {},
                         { text: 'SGST', colSpan: 2, bold: true, color: '#ffffff', fillColor: NAVY, alignment: 'center' }, {},
                         { text: 'Total Tax Amount', rowSpan: 2, bold: true, color: '#ffffff', fillColor: NAVY, alignment: 'center' }
                       ],
@@ -334,7 +335,7 @@ export async function GET(request: Request, { params }: { params: { id: string }
                         { text: inv.taxableAmount?.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), alignment: 'right' },
                         { text: halfRateLabel, alignment: 'center' },
                         { text: halfCgstTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), alignment: 'right' },
-                        { text: halfRateLabel, alignment: 'center' },
+                        { text: sgstRateLabel, alignment: 'center' },
                         { text: halfSgstTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), alignment: 'right' },
                         { text: inv.totalTax?.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), alignment: 'right' }
                       ],

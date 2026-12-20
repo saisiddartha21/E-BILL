@@ -42,7 +42,7 @@ export async function POST(request: Request) {
       let nextNum = 1;
       if (lastReturn) {
         const parts = lastReturn.returnNumber.split('/');
-        nextNum = parseInt(parts[parts.length - 1]) + 1;
+        nextNum = (parseInt(parts[parts.length - 1]) || 0) + 1;
       }
       const returnNumber = `PR/${fy}/${String(nextNum).padStart(4, '0')}`;
 
@@ -54,12 +54,28 @@ export async function POST(request: Request) {
 
       if (!Array.isArray(items) || !items.length) throw new Error("At least one return item is required");
       const prior = await tx.purchaseReturnItem.groupBy({ by: ['productId'], where: { purchaseReturn: { purchaseId } }, _sum: { quantity: true } });
-      const priorMap = new Map(prior.map((x:any)=>[x.productId, x._sum.quantity||0]));
+      const priorMap = new Map<string, number>(prior.map((x:any)=>[x.productId, x._sum.quantity||0]));
+      // Aggregate original lines per product (same product may be on
+      // multiple lines) and track returns within this request, so
+      // duplicate lines cannot bypass the quantity cap.
+      const origByProduct = new Map<string, any>();
+      for (const line of purchase.items as any[]) {
+        if (!line.productId) continue;
+        const prev = origByProduct.get(line.productId);
+        if (!prev) { origByProduct.set(line.productId, { ...line }); continue; }
+        prev.quantity += line.quantity;
+        prev.taxableAmount += line.taxableAmount;
+        prev.cgstAmount += line.cgstAmount;
+        prev.sgstAmount += line.sgstAmount;
+        prev.igstAmount += line.igstAmount;
+        prev.rate = prev.quantity ? prev.taxableAmount / prev.quantity : prev.rate;
+      }
       const returnItemsData = items.filter((i:any)=>Number(i.quantity)>0).map((item: any) => {
-        const orig = purchase.items.find((x:any)=>x.productId===item.productId);
+        const orig = origByProduct.get(item.productId);
         if (!orig) throw new Error("Return item does not belong to this purchase");
         const qty = Number(item.quantity);
         const allowed = orig.quantity - (priorMap.get(orig.productId)||0);
+        priorMap.set(orig.productId, (priorMap.get(orig.productId)||0) + qty);
         if (qty > allowed + 0.001) throw new Error(`Return quantity exceeds purchased quantity for ${(orig as any).product?.name || 'Product'}`);
         const ratio = qty / Number(orig.quantity);
         const taxable = +(orig.taxableAmount * ratio).toFixed(2);

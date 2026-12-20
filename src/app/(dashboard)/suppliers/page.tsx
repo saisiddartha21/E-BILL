@@ -20,7 +20,7 @@ export default function SuppliersPage() {
   const fetchSuppliers = async () => {
     try {
       setLoading(true);
-      const res = await fetch(`/api/suppliers?page=${page}&search=${search}`);
+      const res = await fetch(`/api/suppliers?page=${page}&search=${encodeURIComponent(search)}`);
       const data = await res.json();
       if (res.ok) {
         setSuppliers(data.data);
@@ -60,7 +60,7 @@ export default function SuppliersPage() {
           <Input
             placeholder="Search by name, mobile, or GSTIN..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             className="max-w-md"
           />
         </div>
@@ -109,7 +109,7 @@ export default function SuppliersPage() {
           <div className="flex justify-between items-center mt-4">
             <Button variant="outline" disabled={page === 1} onClick={() => setPage(p => p - 1)}>Previous</Button>
             <span className="text-sm">Page {page} of {totalPages}</span>
-            <Button variant="outline" disabled={page === totalPages} onClick={() => setPage(p => p + 1)}>Next</Button>
+            <Button variant="outline" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>Next</Button>
           </div>
         )}
       </Card>

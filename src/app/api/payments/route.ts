@@ -79,10 +79,10 @@ export async function POST(request: Request) {
       const payment = await tx.payment.create({
         data: {
           amount: amt,
-          paymentMode,
+          paymentMode: String(paymentMode).toUpperCase(),
           paymentType,
           referenceNo,
-          paymentDate: paymentDate ? new Date(paymentDate) : new Date(),
+          paymentDate: paymentDate && !Number.isNaN(new Date(paymentDate).getTime()) ? new Date(paymentDate) : new Date(),
           notes,
           customerId,
           supplierId,
@@ -96,6 +96,27 @@ export async function POST(request: Request) {
           data: { currentBalance: { decrement: amt } }
         });
 
+        if (!invoiceId) {
+          // Allocate FIFO to oldest unpaid invoices so invoice status
+          // stays in sync with the party balance / ledger.
+          let remaining = amt;
+          const open = await tx.salesInvoice.findMany({
+            where: { customerId, status: 'ACTIVE', balanceAmount: { gt: 0.01 } },
+            orderBy: { invoiceDate: 'asc' },
+          });
+          for (const inv of open as any[]) {
+            if (remaining <= 0.01) break;
+            const applied = Math.min(remaining, inv.balanceAmount);
+            const newPaid = inv.paidAmount + applied;
+            const newBalance = Math.max(0, inv.grandTotal - newPaid);
+            await tx.salesInvoice.update({
+              where: { id: inv.id },
+              data: { paidAmount: newPaid, balanceAmount: newBalance,
+                paymentStatus: newBalance <= 0.01 ? 'PAID' : 'PARTIAL' },
+            });
+            remaining -= applied;
+          }
+        }
         if (invoiceId) {
           const invoice = await tx.salesInvoice.findUnique({ where: { id: invoiceId } });
           if (invoice) {
@@ -118,6 +139,24 @@ export async function POST(request: Request) {
           where: { id: supplierId },
           data: { currentBalance: { decrement: amt } }
         });
+        // Allocate FIFO to oldest unpaid purchases (pendingAmount sync)
+        let remaining = amt;
+        const open = await tx.purchase.findMany({
+          where: { supplierId, pendingAmount: { gt: 0.01 } },
+          orderBy: { purchaseDate: 'asc' },
+        });
+        for (const pur of open as any[]) {
+          if (remaining <= 0.01) break;
+          const applied = Math.min(remaining, pur.pendingAmount);
+          const newPaid = pur.paidAmount + applied;
+          const newPending = Math.max(0, pur.grandTotal - newPaid);
+          await tx.purchase.update({
+            where: { id: pur.id },
+            data: { paidAmount: newPaid, pendingAmount: newPending,
+              paymentStatus: newPending <= 0.01 ? 'PAID' : 'PARTIAL' },
+          });
+          remaining -= applied;
+        }
       }
 
       await tx.auditLog.create({
@@ -135,6 +174,6 @@ export async function POST(request: Request) {
     return NextResponse.json(result, { status: 201 });
   } catch (error) {
     console.error('Failed to record payment:', error);
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    return NextResponse.json({ error: (error as any)?.message || 'Internal Server Error' }, { status: 400 });
   }
 }

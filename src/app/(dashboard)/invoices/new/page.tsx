@@ -55,6 +55,7 @@ export default function NewInvoicePage() {
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [paymentMode, setPaymentMode] = useState('CASH');
   const [paidAmount, setPaidAmount] = useState(0);
+  const [paidEdited, setPaidEdited] = useState(false);
 
   useEffect(() => {
     fetch('/api/customers?limit=100').then(r => r.json())
@@ -118,12 +119,12 @@ export default function NewInvoicePage() {
   }, [items]);
 
   useEffect(() => {
-    if (paymentMode !== 'CREDIT') {
-      setPaidAmount(totals.grandTotal);
-    } else {
+    if (paymentMode === 'CREDIT') {
       setPaidAmount(0);
+    } else if (!paidEdited) {
+      setPaidAmount(totals.grandTotal);
     }
-  }, [totals.grandTotal, paymentMode]);
+  }, [totals.grandTotal, paymentMode, paidEdited]);
 
   const handleProductSearch = async (query: string) => {
     setProductSearch(query);
@@ -148,7 +149,7 @@ export default function NewInvoicePage() {
       unit: product.unit || 'NOS',
       quantity: 1,
       rate: product.sellingPrice,
-      gstRate: product.gstRate || 18,
+      gstRate: product.gstRate ?? 18,
       discountPercent: 0
     }]);
     setProductSearch('');
@@ -340,14 +341,16 @@ export default function NewInvoicePage() {
 
               <div className="space-y-1.5">
                 <Label className="text-xs text-slate-600 font-semibold">Select Customer</Label>
-                <Select value={customer.id || (DEFAULT_PARTY_NAMES as readonly string[]).includes(customer.name) ? customer.name : '__custom__'}
+                <Select value={(customer.id || (DEFAULT_PARTY_NAMES as readonly string[]).includes(customer.name)) ? customer.name : '__custom__'}
                   onValueChange={(val) => {
                     if (val === '__new__') { setCustomerType('CUSTOM'); setCustomer({ ...customer, id: null, name: '', gstin: '', mobile: '', address: '' }); return; }
                     const existing = customerOptions.find((c: any) => normalizePartyName(c.name) === normalizePartyName(val));
                     setCustomerType('CUSTOM');
                     setCustomer({ ...customer, id: existing?.id || null, name: val,
                       gstin: existing?.gstin || '', mobile: existing?.mobile || '',
-                      address: existing?.billingAddress || '' });
+                      address: existing?.billingAddress || '',
+                      state: existing?.state || customer.state,
+                      stateCode: existing?.stateCode || customer.stateCode });
                   }}>
                   <SelectTrigger className="bg-white border-slate-300 text-slate-900"><SelectValue placeholder="Select Customer" /></SelectTrigger>
                   <SelectContent className="bg-white border-slate-300 text-slate-900">
@@ -617,7 +620,7 @@ export default function NewInvoicePage() {
               <div className="space-y-1.5">
                 <Label className="text-xs text-slate-600 font-semibold">Paid Amount (₹)</Label>
                 <Input type="number" inputMode="decimal" min="0" step="0.01" value={paidAmount} disabled={paymentMode === 'CREDIT'}
-                  onChange={(e) => setPaidAmount(Number(e.target.value))} className="bg-white border-slate-300 text-slate-900 font-mono" />
+                  onChange={(e) => { setPaidEdited(true); setPaidAmount(Number(e.target.value)); }} className="bg-white border-slate-300 text-slate-900 font-mono" />
               </div>
               <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-2.5 text-sm ring-1 ring-slate-200">
                 <span className="font-semibold text-slate-600">Balance Due</span>

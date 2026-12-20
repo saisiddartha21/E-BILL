@@ -16,7 +16,7 @@ export default function NewSalesReturnPage() {
   const fetchInvoice = async () => {
     try {
       // Dummy fetch implementation, should be an actual search API for invoices
-      const res = await fetch(`/api/invoices/${invoiceId}`);
+      const res = await fetch(`/api/invoices/${encodeURIComponent(invoiceId.trim())}`);
       if (res.ok) {
         const data = await res.json();
         setInvoice(data);
@@ -95,10 +95,10 @@ export default function NewSalesReturnPage() {
       <h1 className="page-title">New Sales Return</h1>
 
       <div className="flex gap-4">
-        <Input 
-          placeholder="Enter Invoice ID" 
-          value={invoiceId} 
-          onChange={e => setInvoiceId(e.target.value)} 
+        <Input
+          placeholder="Enter Invoice Number (e.g. SVE/26-27/0001)"
+          value={invoiceId}
+          onChange={e => setInvoiceId(e.target.value)}
         />
         <Button onClick={fetchInvoice}>Find Invoice</Button>
       </div>
@@ -116,12 +116,12 @@ export default function NewSalesReturnPage() {
               <div key={item.id} className="flex gap-4 items-center mb-2 p-2 border rounded">
                 <span className="flex-1">{item.productName} (Max: {item.quantity})</span>
                 <span>Rate: {item.rate}</span>
-                <Input 
-                  type="number" 
-                  className="w-24" 
-                  value={item.returnQty} 
-                  onChange={e => handleQtyChange(item.id, Number(e.target.value))} 
-                  min="0" max={item.quantity} 
+                <Input
+                  type="number"
+                  className="w-24"
+                  value={item.returnQty}
+                  onChange={e => handleQtyChange(item.id, Number(e.target.value))}
+                  min="0" max={item.quantity}
                 />
               </div>
             ))}

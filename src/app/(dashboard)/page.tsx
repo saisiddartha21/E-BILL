@@ -175,7 +175,7 @@ export default function DashboardPage() {
           <CardContent className="p-0">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">
-                Total Purchases
+                This Month Purchases
               </span>
               <div className="h-10 w-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-100">
                 <ShoppingCart className="h-5 w-5" />

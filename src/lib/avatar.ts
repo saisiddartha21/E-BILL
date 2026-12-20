@@ -16,9 +16,10 @@ export function ensureAvatarColumn(): Promise<void> {
         await prisma.$executeRawUnsafe(
           `ALTER TABLE "User" ADD COLUMN "avatarUrl" TEXT NOT NULL DEFAULT ''`
         );
-      } catch {
-        // Column already exists — expected on every run after the first.
-      }
+      } catch (e: any) {
+        const msg = String(e?.message || e);
+        if (!/duplicate column|already exists/i.test(msg)) ensurePromise = null;
+        }
     })();
   }
   return ensurePromise;

@@ -79,7 +79,12 @@ export default function SettingsPage() {
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       <div><h1 className="page-title">Company Settings</h1>
-      <p className="mt-1 text-sm text-slate-500">These details appear on printed invoices. Please complete GSTIN, address, contact and bank details before client use.</p></div>
+      <p className="mt-1 text-sm text-slate-500">These details appear on printed invoices. Please complete GSTIN, address, contact and bank details before client use.</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <a href="/settings/backup" className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Backup &amp; Export</a>
+        <a href="/settings/users" className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Users</a>
+        <a href="/settings/audit-log" className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Audit Log</a>
+      </div></div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         <Card>

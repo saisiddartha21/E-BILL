@@ -22,10 +22,12 @@ export function ensureExpenseTable(): Promise<void> {
             "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
           )`
         );
-      } catch {
-        // Table already exists / DB read-only — the real query will
-        // surface any genuine error.
-      }
+      } catch (e: any) {
+        // Column/table already exists is expected; anything else may be
+        // transient, so don't cache the failure forever — retry next call.
+        const msg = String(e?.message || e);
+        if (!/duplicate column|already exists/i.test(msg)) ensurePromise = null;
+        }
     })();
   }
   return ensurePromise;

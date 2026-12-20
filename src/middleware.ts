@@ -66,14 +66,22 @@ export async function middleware(request: NextRequest) {
     const requestHeaders = new Headers(request.headers);
     requestHeaders.set('x-user-id', (payload.userId as string) || '');
     requestHeaders.set('x-user-role', (payload.role as string) || '');
-    requestHeaders.set('x-user-name', (payload.name as string) || '');
+    // x-user-name intentionally not set: Headers throws on non-Latin1
+    // names (e.g. Telugu), which logged the user out on every request.
 
-    if (isApiRoute && payload.role === 'STAFF') {
+    if (isApiRoute && String(payload.role || '').trim().toUpperCase() === 'STAFF') {
       if (
         path.startsWith('/api/users') ||
         path.startsWith('/api/stock/adjust') ||
         path.startsWith('/api/backup') ||
-        path.startsWith('/api/audit-logs')
+        path.startsWith('/api/export') ||
+        (path.startsWith('/api/expenses') && request.method === 'DELETE') ||
+        path.startsWith('/api/audit-logs') ||
+        // Settings writes are admin-only; GET stays open so staff can
+        // still print invoices with company details/logo.
+        (path.startsWith('/api/settings') && request.method !== 'GET') ||
+        path.startsWith('/api/admin') ||
+        path.startsWith('/api/products/reset-all')
       ) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }

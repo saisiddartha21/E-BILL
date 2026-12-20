@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     }
 
     const user = await prisma.user.findUnique({ where: { id: session.userId } });
-    if (!user || !user.isActive || user.role !== 'ADMIN') {
+    if (!user || !user.isActive || (user.role || '').trim().toUpperCase() !== 'ADMIN') {
       return NextResponse.json(
         { success: false, error: 'Only admin can delete all products' },
         { status: 403 }
@@ -37,12 +37,26 @@ export async function POST(request: Request) {
       );
     }
 
+    // Older DBs have SalesInvoiceItem.productId NOT NULL (pre manual
+    // items); unlinking would fail the whole reset there. Check first
+    // and delete invoice items instead on such DBs.
+    let productIdNullable = true;
+    try {
+      const cols: any[] = await prisma.$queryRawUnsafe(
+        'PRAGMA table_info("SalesInvoiceItem")'
+      );
+      const col = cols?.find((c: any) => c.name === 'productId');
+      if (col && Number(col.notnull) === 1) productIdNullable = false;
+    } catch { /* assume nullable (current schema) */ }
+
     const result = await prisma.$transaction(async (tx: any) => {
       const stockMovements = await tx.stockMovement.deleteMany({});
-      const invoiceItemsUnlinked = await tx.salesInvoiceItem.updateMany({
-        where: { productId: { not: null } },
-        data: { productId: null },
-      });
+      const invoiceItemsUnlinked = productIdNullable
+        ? await tx.salesInvoiceItem.updateMany({
+            where: { productId: { not: null } },
+            data: { productId: null },
+          })
+        : await tx.salesInvoiceItem.deleteMany({});
       const purchaseItems = await tx.purchaseItem.deleteMany({});
       const salesReturnItems = await tx.salesReturnItem.deleteMany({});
       const purchaseReturnItems = await tx.purchaseReturnItem.deleteMany({});
@@ -56,7 +70,7 @@ export async function POST(request: Request) {
         purchaseReturnItemsDeleted: purchaseReturnItems.count,
         invoiceItemsUnlinked: invoiceItemsUnlinked.count,
       };
-    });
+    }, { timeout: 60000, maxWait: 10000 });
 
     await logAudit({
       userId: user.id,

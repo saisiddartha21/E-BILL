@@ -17,9 +17,10 @@ export function ensureCompanyExtrasColumns(): Promise<void> {
           await prisma.$executeRawUnsafe(
             `ALTER TABLE "CompanySettings" ADD COLUMN "${col}" TEXT NOT NULL DEFAULT ''`
           );
-        } catch {
-          // Column already exists — expected after the first run.
-        }
+        } catch (e: any) {
+          const msg = String(e?.message || e);
+          if (!/duplicate column|already exists/i.test(msg)) ensurePromise = null;
+          }
       }
     })();
   }

@@ -59,7 +59,7 @@ async function saveSettings(req: NextRequest) {
     const starting = parseInt(body.startingInvoiceNo ?? body.invoiceStartNumber, 10);
     if (!Number.isNaN(starting) && starting > 0) parsed.startingInvoiceNo = starting;
     const gstRate = Number(body.defaultGstRate);
-    if (body.defaultGstRate !== undefined && !Number.isNaN(gstRate)) parsed.defaultGstRate = gstRate;
+    if (body.defaultGstRate !== undefined && Number.isFinite(gstRate)) parsed.defaultGstRate = Math.min(28, Math.max(0, gstRate));
     for (const key of ['enableNegativeStock', 'enableCustomGstRates']) {
       if (body[key] !== undefined) parsed[key] = body[key] === true || body[key] === 'true' || body[key] === 1;
     }

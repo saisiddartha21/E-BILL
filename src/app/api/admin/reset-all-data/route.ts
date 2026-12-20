@@ -26,7 +26,7 @@ export async function POST(request: Request) {
     }
 
     const user = await prisma.user.findUnique({ where: { id: session.userId } });
-    if (!user || !user.isActive || user.role !== 'ADMIN') {
+    if (!user || !user.isActive || (user.role || '').trim().toUpperCase() !== 'ADMIN') {
       return NextResponse.json(
         { success: false, error: 'Only admin can reset all data' },
         { status: 403 }
@@ -60,6 +60,9 @@ export async function POST(request: Request) {
       const stockMovements = await tx.stockMovement.deleteMany({});
       const expenses = await tx.expense.deleteMany({});
       const products = await tx.product.deleteMany({});
+      // Clean handover: pre-handover test activity should not remain
+      // visible in the audit log (the reset itself is logged after).
+      await tx.auditLog.deleteMany({});
 
       // Parties stay, but their balances must not keep test amounts.
       await tx.$executeRawUnsafe(
@@ -92,7 +95,7 @@ export async function POST(request: Request) {
         eInvoiceRecordsDeleted: eInvoiceRecords.count,
         eWayBillRecordsDeleted: eWayBillRecords.count,
       };
-    });
+    }, { timeout: 60000, maxWait: 10000 });
 
     await logAudit({
       userId: user.id,

@@ -82,5 +82,9 @@
   body { background: #fff !important; }
   .no-print { display: none !important; }
   .print-only { display: block !important; }
+  /* Invoice print must not include app chrome or clip to viewport */
+  aside, header { display: none !important; }
+  main { overflow: visible !important; height: auto !important; }
+  body > div, #__next { height: auto !important; overflow: visible !important; }
   @page { size: A4; margin: 10mm; }
 }

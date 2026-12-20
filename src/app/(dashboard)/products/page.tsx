@@ -56,6 +56,10 @@ export default function ProductsPage() {
     fetchCategories();
   }, []);
 
+  // Filter changes go back to page 1 (else narrow search on page 3
+  // shows empty list / "Page 3 of 1")
+  useEffect(() => { setPage(1); }, [debouncedSearch, category, brand, lowStock]);
+
   useEffect(() => {
     fetchProducts();
   }, [debouncedSearch, category, brand, lowStock, page]);
@@ -323,7 +327,7 @@ export default function ProductsPage() {
         <div className="flex justify-between items-center mt-6">
           <Button disabled={page === 1} onClick={() => setPage((p) => p - 1)} variant="outline">Previous</Button>
           <span className="text-sm text-gray-500">Page {page} of {totalPages}</span>
-          <Button disabled={page === totalPages} onClick={() => setPage((p) => p + 1)} variant="outline">Next</Button>
+          <Button disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)} variant="outline">Next</Button>
         </div>
       </Card>
     </div>

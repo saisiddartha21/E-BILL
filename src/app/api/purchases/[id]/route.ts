@@ -3,8 +3,9 @@ import prisma from '@/lib/db';
 
 export async function GET(request: Request, { params }: { params: { id: string } }) {
   try {
-    const purchase = await prisma.purchase.findUnique({
-      where: { id: params.id },
+    const lookupId = decodeURIComponent(params.id);
+    const purchase = await prisma.purchase.findFirst({
+      where: { OR: [{ id: lookupId }, { purchaseNumber: lookupId }, { supplierInvoice: lookupId }] },
       include: {
         supplier: true,
         items: {

@@ -39,10 +39,10 @@ const updateSchema = z.object({
   purchasePrice: z.number().min(0),
   sellingPrice: z.number().min(0),
   mrp: z.number().min(0),
-  gstRate: z.number().min(0),
+  gstRate: z.number().min(0).max(28),
   minStockLevel: z.number().min(0),
   supplierId: z.string().optional().nullable(),
-  barcode: z.string().optional(),
+  barcode: z.string().optional().nullable().transform((v) => (v && v.trim() ? v.trim() : null)),
 });
 
 export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {

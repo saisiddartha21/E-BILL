@@ -161,7 +161,7 @@ export async function POST(request: Request) {
 
         const gross = item.quantity * item.rate;
         const discountAmount = Math.min(gross, Math.max(item.discountAmount || 0, gross * (item.discountPercent || 0) / 100));
-        const gstRate = product ? product.gstRate : item.gstRate;
+        const gstRate = Math.min(28, Math.max(0, Number(item.gstRate ?? product?.gstRate ?? 18) || 0));
         const taxableAmount = (item.quantity * item.rate) - discountAmount;
 
         let cgstRate = 0, sgstRate = 0, igstRate = 0;

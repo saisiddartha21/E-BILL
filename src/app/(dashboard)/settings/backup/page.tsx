@@ -26,13 +26,13 @@ export default function BackupPage() {
           <div className="flex-1">
             <h2 className="text-xl font-semibold">Full Database Backup</h2>
             <p className="text-gray-500 text-sm mt-1 mb-4">
-              Download a complete copy of your SQLite database file. This file contains all your settings, customers, products, and invoices. Keep it safe.
+              Download a complete backup of your live data (settings, customers, suppliers, products, invoices, purchases, payments, expenses) as a JSON file. Keep it safe.
             </p>
             <button 
               onClick={handleDownloadDb}
               className="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
             >
-              <Download className="w-4 h-4 mr-2" /> Download Database (.db)
+              <Download className="w-4 h-4 mr-2" /> Download Full Backup (.json)
             </button>
           </div>
         </div>
@@ -52,6 +52,10 @@ export default function BackupPage() {
               <button onClick={() => handleExport('customers')} className="px-4 py-2 border border-gray-300 rounded hover:bg-gray-50 text-sm">Export Customers</button>
               <button onClick={() => handleExport('products')} className="px-4 py-2 border border-gray-300 rounded hover:bg-gray-50 text-sm">Export Products</button>
               <button onClick={() => handleExport('invoices')} className="px-4 py-2 border border-gray-300 rounded hover:bg-gray-50 text-sm">Export Invoices</button>
+            <button onClick={() => handleExport('suppliers')} className="px-4 py-2 border border-gray-300 rounded hover:bg-gray-50 text-sm">Export Suppliers</button>
+              <button onClick={() => handleExport('purchases')} className="px-4 py-2 border border-gray-300 rounded hover:bg-gray-50 text-sm">Export Purchases</button>
+              <button onClick={() => handleExport('payments')} className="px-4 py-2 border border-gray-300 rounded hover:bg-gray-50 text-sm">Export Payments</button>
+              <button onClick={() => handleExport('expenses')} className="px-4 py-2 border border-gray-300 rounded hover:bg-gray-50 text-sm">Export Expenses</button>
             </div>
           </div>
         </div>
@@ -69,13 +73,9 @@ export default function BackupPage() {
             </p>
             <button 
               className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors text-sm"
-              onClick={() => {
-                if (confirm('Are you absolutely sure you want to delete all demo data? This cannot be undone.')) {
-                  alert('Demo data deletion would happen here.');
-                }
-              }}
+              onClick={() => { window.location.href = '/settings'; }}
             >
-              Delete All Demo Data
+              Reset All Data in Settings
             </button>
           </div>
         </div>

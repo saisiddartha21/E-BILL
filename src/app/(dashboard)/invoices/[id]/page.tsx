@@ -61,11 +61,11 @@ export default function InvoiceDetailPage() {
   const units: string[] = Array.from(new Set((invoice.items || []).map((item: any) => item.unit || 'NOS')));
   const totalQtyLabel = units.length === 1 ? `${totalQty} ${units[0]}` : `${totalQty}`;
   const gstRates: number[] = Array.from(new Set((invoice.items || []).map((item: any) => Number(item.gstRate) || 0)));
-  const cgstRateLabel = invoice.isInterState ? '—' : gstRates.length === 1 ? `${gstRates[0] / 2}%` : 'Mixed';
-  const sgstRateLabel = cgstRateLabel;
+  const cgstRateLabel = invoice.isInterState ? (gstRates.length === 1 ? `${gstRates[0]}%` : 'Mixed') : gstRates.length === 1 ? `${gstRates[0] / 2}%` : 'Mixed';
+  const sgstRateLabel = invoice.isInterState ? '—' : cgstRateLabel;
 
   // Calculate GST rate breakdown totals
-  const halfCgstTotal = invoice.cgstTotal ?? ((invoice.totalTax || 0) / 2);
+  const halfCgstTotal = invoice.isInterState ? (invoice.igstTotal || 0) : (invoice.cgstTotal ?? ((invoice.totalTax || 0) / 2));
   const halfSgstTotal = invoice.sgstTotal ?? ((invoice.totalTax || 0) / 2);
 
   // Premium print extras: UPI QR (balance due prefilled), paid/balance stamp.

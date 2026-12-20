@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -30,7 +31,18 @@ const paymentSchema = z.object({
 type PaymentFormValues = z.infer<typeof paymentSchema>;
 
 export default function NewPaymentPage() {
+  return (
+    <Suspense fallback={<div className="p-8 text-center">Loading...</div>}>
+      <NewPaymentForm />
+    </Suspense>
+  );
+}
+
+function NewPaymentForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const presetSupplierId = searchParams.get('supplierId') || undefined;
+  const presetCustomerId = searchParams.get('customerId') || undefined;
   const [loading, setLoading] = useState(false);
   const [parties, setParties] = useState<any[]>([]);
   const [loadingParties, setLoadingParties] = useState(false);
@@ -38,7 +50,9 @@ export default function NewPaymentPage() {
   const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm<PaymentFormValues>({
     resolver: zodResolver(paymentSchema),
     defaultValues: {
-      paymentType: 'RECEIVED',
+      paymentType: presetSupplierId ? 'MADE' : 'RECEIVED',
+      supplierId: presetSupplierId,
+      customerId: presetCustomerId,
       paymentDate: new Date().toISOString().split('T')[0],
       paymentMode: 'CASH'
     }
@@ -62,9 +76,11 @@ export default function NewPaymentPage() {
       }
     };
     fetchParties();
-    setValue('customerId', undefined);
-    setValue('supplierId', undefined);
-  }, [paymentType, setValue]);
+    // Keep preset party from ?supplierId=/?customerId= links; only clear
+    // the opposite party when switching type manually.
+    if (paymentType === 'RECEIVED' && !presetCustomerId) setValue('customerId', undefined);
+    if (paymentType === 'MADE' && !presetSupplierId) setValue('supplierId', undefined);
+  }, [paymentType, setValue, presetCustomerId, presetSupplierId]);
 
   const selectedParty = parties.find(p => p.id === partyId);
 

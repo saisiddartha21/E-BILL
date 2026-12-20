@@ -4,8 +4,9 @@ import { getCompanyExtras } from '@/lib/company-extras';
 
 export async function GET(request: Request, { params }: { params: { id: string } }) {
   try {
-    const invoice = await prisma.salesInvoice.findUnique({
-      where: { id: params.id },
+    const lookupId = decodeURIComponent(params.id);
+    const invoice = await prisma.salesInvoice.findFirst({
+      where: { OR: [{ id: lookupId }, { invoiceNumber: lookupId }] },
       include: {
         items: { include: { product: true } },
         customer: true,
@@ -52,6 +53,9 @@ export async function DELETE(request: Request, { params }: { params: { id: strin
 
       if (!invoice) throw new Error("Invoice not found");
       if (invoice.status === 'CANCELLED') throw new Error("Invoice is already cancelled");
+      const existingReturn = await tx.salesReturn.findFirst({ where: { invoiceId } });
+      if (existingReturn) throw new Error("Cannot cancel: a sales return exists for this invoice");
+      if ((invoice.paidAmount || 0) > 0.01) throw new Error("Cannot cancel: payment already received for this invoice");
 
       // Revert Stock
       for (const item of invoice.items) {

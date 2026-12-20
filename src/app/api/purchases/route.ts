@@ -223,7 +223,7 @@ export async function POST(request: Request) {
           purchaseNumber,
           supplierId: resolvedSupplierId,
           purchaseDate: purchaseDate && !Number.isNaN(new Date(purchaseDate).getTime()) ? new Date(purchaseDate) : new Date(),
-          supplierInvoice: supplierInvoice || "",
+          supplierInvoice: String(supplierInvoice || "").trim(),
           subtotal,
           discountAmount,
           taxableAmount,

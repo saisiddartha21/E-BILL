@@ -9,6 +9,7 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "sw
 export const metadata: Metadata = {
   title: "SRI VAISHNAVI TRADERS — Billing",
   description: "Plumbing & Sanitary Billing System",
+  robots: { index: false, follow: false },
   icons: { icon: DEFAULT_LOGO_DATA_URL, shortcut: DEFAULT_LOGO_DATA_URL, apple: DEFAULT_LOGO_DATA_URL },
 };
 

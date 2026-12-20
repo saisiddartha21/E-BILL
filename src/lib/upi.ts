@@ -61,5 +61,9 @@ export function invoiceStamp(inv: any): InvoiceStamp {
 /** Amount the UPI QR asks for: balance due, else the invoice total. */
 export function upiPayableAmount(inv: any): number {
   const balance = Number(inv?.balanceAmount) || 0;
-  return balance > 0.01 ? balance : Number(inv?.grandTotal) || 0;
+  const paid = Number(inv?.paidAmount) || 0;
+  // Fully paid: no QR asking for the total again. Unpaid invoices have
+  // balance = grand total, so balance alone is the payable amount.
+  if (balance > 0.01) return balance;
+  return paid > 0 ? 0 : Number(inv?.grandTotal) || 0;
 }
