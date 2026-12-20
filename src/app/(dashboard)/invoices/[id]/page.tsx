@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import toast from 'react-hot-toast';
 import { ToWords } from 'to-words';
+import { DEFAULT_LOGO_DATA_URL } from '@/lib/default-logo';
 
 const toWords = new ToWords();
 
@@ -139,7 +140,7 @@ export default function InvoiceDetailPage() {
               {/* Seller / Company Details */}
               <div className="p-2 border-b border-black leading-snug">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={company.logoUrl || '/logo.jpg'} alt="Company logo" className="mb-1 h-14 w-14 object-contain" />
+                <img src={company.logoUrl || DEFAULT_LOGO_DATA_URL} alt="Company logo" className="mb-1 h-14 w-14 object-contain" />
                 <h2 className="font-bold text-sm uppercase tracking-tight">{company.companyName}</h2>
                 <p>{company.shopAddress || 'Address not set in Settings'}</p>
                 <p>{[company.city, company.pincode].filter(Boolean).join(' - ') || '—'}</p>

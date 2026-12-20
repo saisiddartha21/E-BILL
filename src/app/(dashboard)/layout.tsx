@@ -9,6 +9,7 @@ import {
   FileText, BarChart3, Settings, LogOut, Menu, X, Plus
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { DEFAULT_LOGO_DATA_URL } from "@/lib/default-logo";
 
 type User = { id: string; name: string; role: string; username?: string; avatarUrl?: string };
 
@@ -42,7 +43,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
-  const [companyLogo, setCompanyLogo] = useState("/logo.jpg");
+  const [companyLogo, setCompanyLogo] = useState(DEFAULT_LOGO_DATA_URL);
   const pathname = usePathname();
 
   useEffect(() => {
@@ -82,7 +83,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     const fetchLogo = () => {
       fetch("/api/settings", { cache: "no-store" })
         .then((res) => (res.ok ? res.json() : null))
-        .then((data) => { if (!cancelled) setCompanyLogo(data?.logoUrl || "/logo.jpg"); })
+        .then((data) => { if (!cancelled) setCompanyLogo(data?.logoUrl || DEFAULT_LOGO_DATA_URL); })
         .catch(() => {});
     };
     fetchLogo();

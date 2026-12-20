@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { indianStates } from '@/lib/utils';
 import { fileToResizedDataUrl } from '@/lib/image-upload';
+import { DEFAULT_LOGO_DATA_URL } from '@/lib/default-logo';
 import toast from 'react-hot-toast';
 // Note: assuming basic form elements available or using standard HTML inputs for simplicity if UI lib isn't fully set up
 
@@ -442,7 +443,7 @@ function CompanyLogoCard() {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={logoUrl} alt="Company logo" className="h-24 w-24 rounded-2xl border border-slate-200 bg-white object-contain p-2 shadow-sm" />
           ) : (
-            <img src="/logo.jpg" alt="Default company logo" className="h-24 w-24 rounded-2xl border border-slate-200 bg-white object-contain p-2 shadow-sm" />
+            <img src={DEFAULT_LOGO_DATA_URL} alt="Default company logo" className="h-24 w-24 rounded-2xl border border-slate-200 bg-white object-contain p-2 shadow-sm" />
           )}
           <div className="flex flex-col items-start gap-2">
             <label className="cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">

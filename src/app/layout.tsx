@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "react-hot-toast";
+import { DEFAULT_LOGO_DATA_URL } from "@/lib/default-logo";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
 export const metadata: Metadata = {
   title: "SRI VAISHNAVI TRADERS — Billing",
   description: "Plumbing & Sanitary Billing System",
-  icons: { icon: "/logo.jpg", shortcut: "/logo.jpg", apple: "/logo.jpg" },
+  icons: { icon: DEFAULT_LOGO_DATA_URL, shortcut: DEFAULT_LOGO_DATA_URL, apple: DEFAULT_LOGO_DATA_URL },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { DEFAULT_LOGO_DATA_URL } from '@/lib/default-logo';
 
 const loginSchema = z.object({
   username: z.string().min(1, 'Username is required'),
@@ -67,7 +68,7 @@ export default function LoginPage() {
         <CardHeader className="space-y-2 pb-2 pt-7 text-center">
           <div className="mx-auto mb-1 flex justify-center lg:hidden">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.jpg" alt="Sri Vaishnavi Traders logo" className="h-16 w-16 rounded-2xl bg-white object-contain shadow-lg" />
+            <img src={DEFAULT_LOGO_DATA_URL} alt="Sri Vaishnavi Traders logo" className="h-16 w-16 rounded-2xl bg-white object-contain shadow-lg" />
           </div>
           <CardTitle className="text-2xl font-extrabold tracking-tight text-slate-900">Welcome back</CardTitle>
           <CardDescription className="text-sm text-slate-500">
