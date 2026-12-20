@@ -1,7 +1,6 @@
-import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
-
-const prisma = new PrismaClient();
+// Shared client: honours Turso/libSQL DATABASE_URL as well as SQLite file.
+import prisma from '../src/lib/db';
 
 async function main() {
   console.log('Starting seed...');

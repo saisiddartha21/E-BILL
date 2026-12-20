@@ -1,4 +1,6 @@
 import { PrismaClient } from '@prisma/client';
+import { PrismaLibSQL } from '@prisma/adapter-libsql';
+import { createClient } from '@libsql/client';
 import fs from 'fs';
 import path from 'path';
 
@@ -118,11 +120,26 @@ const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
 };
 
-// Pass the resolved URL explicitly so Prisma never falls back to a
-// read-only DATABASE_URL from the deploy environment.
-export const prisma =
-  globalForPrisma.prisma ??
-  new PrismaClient({ datasources: { db: { url: databaseUrl } } });
+function createPrismaClient(): PrismaClient {
+  // Permanent cloud database: Turso/libSQL.
+  // Set in Zoho Catalyst env: DATABASE_URL=libsql://<db>.turso.io
+  //                           DATABASE_AUTH_TOKEN=<token>
+  // Data then survives every redeploy. Setup: PERMANENT_DATABASE.md
+  if (/^(libsql|https?):\/\//.test(databaseUrl)) {
+    const libsql = createClient({
+      url: databaseUrl,
+      authToken: process.env.DATABASE_AUTH_TOKEN || process.env.TURSO_AUTH_TOKEN,
+    });
+    const adapter = new PrismaLibSQL(libsql);
+    return new PrismaClient({ adapter });
+  }
+  // Local/Zoho SQLite file fallback (unchanged behaviour).
+  // Pass the resolved URL explicitly so Prisma never falls back to a
+  // read-only DATABASE_URL from the deploy environment.
+  return new PrismaClient({ datasources: { db: { url: databaseUrl } } });
+}
+
+export const prisma = globalForPrisma.prisma ?? createPrismaClient();
 
 if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma;
 

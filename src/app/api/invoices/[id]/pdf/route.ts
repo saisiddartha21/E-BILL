@@ -248,7 +248,7 @@ export async function GET(request: Request, { params }: { params: { id: string }
                       [
                         { text: 'Taxable Value', rowSpan: 2, bold: true, alignment: 'center' },
                         { text: 'CGST', colSpan: 2, bold: true, alignment: 'center' }, {},
-                        { text: 'SGST/UTGST', colSpan: 2, bold: true, alignment: 'center' }, {},
+                        { text: 'SGST', colSpan: 2, bold: true, alignment: 'center' }, {},
                         { text: 'Total Tax Amount', rowSpan: 2, bold: true, alignment: 'center' }
                       ],
                       [

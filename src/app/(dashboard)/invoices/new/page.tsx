@@ -399,17 +399,17 @@ export default function NewInvoicePage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0 overflow-x-auto">
-              <Table>
+              <Table className="min-w-[1020px]">
                 <TableHeader className="bg-slate-50">
                   <TableRow className="border-slate-100 text-slate-500">
                     <TableHead className="w-12 text-slate-600">#</TableHead>
                     <TableHead className="min-w-[220px] text-slate-600">Description of Goods</TableHead>
                     <TableHead className="w-[110px] text-slate-600">HSN/SAC</TableHead>
-                    <TableHead className="w-[110px] text-center text-slate-600">Qty</TableHead>
-                    <TableHead className="w-[140px] text-right text-slate-600">Rate (₹)</TableHead>
-                    <TableHead className="w-[90px] text-center text-slate-600">Unit</TableHead>
-                    <TableHead className="w-[90px] text-center text-slate-600">Disc. %</TableHead>
-                    <TableHead className="w-[90px] text-center text-slate-600">GST %</TableHead>
+                    <TableHead className="w-[130px] text-center text-slate-600">Qty</TableHead>
+                    <TableHead className="w-[170px] text-right text-slate-600">Rate (₹)</TableHead>
+                    <TableHead className="w-[100px] text-center text-slate-600">Unit</TableHead>
+                    <TableHead className="w-[110px] text-center text-slate-600">Disc. %</TableHead>
+                    <TableHead className="w-[110px] text-center text-slate-600">GST %</TableHead>
                     <TableHead className="w-[120px] text-right text-slate-600 font-bold">Total</TableHead>
                     <TableHead className="w-[50px]"></TableHead>
                   </TableRow>
@@ -425,46 +425,46 @@ export default function NewInvoicePage() {
                         <Input
                           value={item.productName} placeholder="Search above or type item description" aria-label={`Item ${idx + 1} description`}
                           onChange={(e) => updateItem(idx, 'productName', e.target.value)}
-                          className="h-9 bg-white border-slate-300 text-slate-900 font-medium"
+                          className="h-11 min-w-[72px] px-2 bg-white border-slate-300 text-base text-slate-950 font-medium"
                         />
                       </TableCell>
                       <TableCell>
                         <Input
                           value={item.hsnCode} placeholder="HSN" aria-label={`Item ${idx + 1} HSN code`}
                           onChange={(e) => updateItem(idx, 'hsnCode', e.target.value)}
-                          className="h-9 bg-white border-slate-300 text-slate-900 font-mono"
+                          className="h-11 min-w-[72px] px-2 bg-white border-slate-300 text-base text-slate-950 font-mono"
                         />
                       </TableCell>
                       <TableCell>
                         <Input
-                          type="number"
+                          type="number" inputMode="decimal"
                           min="1"
                           value={item.quantity} aria-label={`Item ${idx + 1} quantity`}
                           onChange={(e) => updateItem(idx, 'quantity', Number(e.target.value))}
-                          className="h-9 bg-white border-slate-300 text-slate-900 text-center font-bold"
+                          className="h-11 min-w-[72px] px-2 bg-white border-slate-300 text-base text-slate-950 text-center font-bold"
                         />
                       </TableCell>
                       <TableCell>
                         <Input
-                          type="number"
+                          type="number" inputMode="decimal"
                           step="0.01"
                           value={item.rate} aria-label={`Item ${idx + 1} rate in rupees`}
                           onChange={(e) => updateItem(idx, 'rate', Number(e.target.value))}
-                          className="h-9 bg-white border-slate-300 text-slate-900 text-right font-mono"
+                          className="h-11 min-w-[72px] px-2 bg-white border-slate-300 text-base text-slate-950 text-right font-mono"
                         />
                       </TableCell>
                       <TableCell>
-                        <Input value={item.unit} aria-label={`Item ${idx + 1} unit`} onChange={(e) => updateItem(idx, 'unit', e.target.value.toUpperCase().slice(0, 8))} className="h-9 bg-white border-slate-300 text-center text-slate-900" />
+                        <Input value={item.unit} aria-label={`Item ${idx + 1} unit`} onChange={(e) => updateItem(idx, 'unit', e.target.value.toUpperCase().slice(0, 8))} className="h-11 min-w-[72px] px-2 bg-white border-slate-300 text-center text-base text-slate-950" />
                       </TableCell>
                       <TableCell>
-                        <Input type="number" min="0" max="100" step="0.01" value={item.discountPercent} aria-label={`Item ${idx + 1} discount percent`} onChange={(e) => updateItem(idx, 'discountPercent', Math.min(100, Math.max(0, Number(e.target.value))))} className="h-9 bg-white border-slate-300 text-center text-slate-900" />
+                        <Input type="number" min="0" max="100" step="0.01" value={item.discountPercent} aria-label={`Item ${idx + 1} discount percent`} onChange={(e) => updateItem(idx, 'discountPercent', Math.min(100, Math.max(0, Number(e.target.value))))} className="h-11 min-w-[72px] px-2 bg-white border-slate-300 text-center text-base text-slate-950" />
                       </TableCell>
                       <TableCell>
                         <Select
                           value={String(item.gstRate)}
                           onValueChange={(val) => updateItem(idx, 'gstRate', Number(val))}
                         >
-                          <SelectTrigger className="h-9 bg-white border-slate-300 text-slate-900 font-mono"><SelectValue /></SelectTrigger>
+                          <SelectTrigger className="h-11 min-w-[72px] px-2 bg-white border-slate-300 text-base text-slate-950 font-mono"><SelectValue /></SelectTrigger>
                           <SelectContent className="bg-white border-slate-300 text-slate-900">
                             <SelectItem value="0">0%</SelectItem>
                             <SelectItem value="5">5%</SelectItem>
@@ -561,7 +561,7 @@ export default function NewInvoicePage() {
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs text-slate-600 font-semibold">Paid Amount (₹)</Label>
-                <Input type="number" min="0" step="0.01" value={paidAmount} disabled={paymentMode === 'CREDIT'}
+                <Input type="number" inputMode="decimal" min="0" step="0.01" value={paidAmount} disabled={paymentMode === 'CREDIT'}
                   onChange={(e) => setPaidAmount(Number(e.target.value))} className="bg-white border-slate-300 text-slate-900 font-mono" />
               </div>
               <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-2.5 text-sm ring-1 ring-slate-200">

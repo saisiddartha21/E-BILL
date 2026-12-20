@@ -328,7 +328,7 @@ export default function InvoiceDetailPage() {
                 <tr className="border-b border-black">
                   <th rowSpan={2} className="border-r border-black px-2 py-1 text-center w-28">Taxable Value</th>
                   <th colSpan={2} className="border-r border-black px-2 py-0.5 text-center">{invoice.isInterState ? 'IGST' : 'CGST'}</th>
-                  <th colSpan={2} className="border-r border-black px-2 py-0.5 text-center">{invoice.isInterState ? '—' : 'SGST/UTGST'}</th>
+                  <th colSpan={2} className="border-r border-black px-2 py-0.5 text-center">{invoice.isInterState ? '—' : 'SGST'}</th>
                   <th rowSpan={2} className="px-2 py-1 text-center w-28">Total Tax Amount</th>
                 </tr>
                 <tr className="border-b border-black">

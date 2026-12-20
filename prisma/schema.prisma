@@ -2,8 +2,12 @@
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
 generator client {
-  provider      = "prisma-client-js"
-  binaryTargets = ["native", "rhel-openssl-3.0.x", "debian-openssl-3.0.x"]
+  provider        = "prisma-client-js"
+  binaryTargets   = ["native", "rhel-openssl-3.0.x", "debian-openssl-3.0.x"]
+  // driverAdapters lets the same SQLite schema run on Turso/libSQL
+  // (permanent cloud DB) when DATABASE_URL=libsql://... — see
+  // PERMANENT_DATABASE.md. Without it, local/Zoho SQLite file is used.
+  previewFeatures = ["driverAdapters"]
 }
 
 datasource db {

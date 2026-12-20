@@ -40,7 +40,24 @@
   ::selection { background: rgba(37,99,235,.18); }
   :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
   input, select, textarea { color-scheme: light; }
-  input[type="number"] { font-variant-numeric: tabular-nums; }
+  /* Typed text/numbers must always be clearly visible: dark on white,
+     16px (also stops iOS auto-zoom), no faded -webkit text fill. */
+  input, select, textarea {
+    color: #020617;
+    -webkit-text-fill-color: #020617;
+    opacity: 1;
+    caret-color: #1d4ed8;
+  }
+  input::placeholder, textarea::placeholder {
+    color: #94a3b8;
+    -webkit-text-fill-color: #94a3b8;
+    opacity: 1;
+  }
+  input[type="number"], input[type="date"], input[type="tel"] {
+    font-variant-numeric: tabular-nums;
+    font-size: 16px;
+    font-weight: 600;
+  }
   table { font-variant-numeric: tabular-nums; }
   ::-webkit-scrollbar { width: 10px; height: 10px; }
   ::-webkit-scrollbar-thumb { background: #c3cad6; border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }
