@@ -1,8 +1,22 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/db';
+import { DEFAULT_PARTY_NAMES, normalizePartyName } from '@/lib/default-parties';
+
+// Ensure the client's default suppliers always exist so dropdowns show them
+// with real IDs (purchases need a supplier FK).
+async function ensureDefaultSuppliers() {
+  const existing = await prisma.supplier.findMany({ select: { name: true } });
+  const seen = new Set(existing.map((s) => normalizePartyName(s.name)));
+  for (const name of DEFAULT_PARTY_NAMES) {
+    if (!seen.has(normalizePartyName(name))) {
+      await prisma.supplier.create({ data: { name, mobile: '' } });
+    }
+  }
+}
 
 export async function GET(request: Request) {
   try {
+    await ensureDefaultSuppliers();
     const { searchParams } = new URL(request.url);
     const search = searchParams.get('search') || '';
     const page = parseInt(searchParams.get('page') || '1');
@@ -46,6 +60,13 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const data = await request.json();
+    if (!data.name?.trim()) {
+      return NextResponse.json({ error: 'Supplier name is required' }, { status: 400 });
+    }
+    const sameName = await prisma.supplier.findFirst({
+      where: { name: { equals: data.name.trim() } },
+    });
+    if (sameName) return NextResponse.json(sameName, { status: 200 });
     
     // Check for duplicate mobile
     if (data.mobile) {
@@ -59,9 +80,9 @@ export async function POST(request: Request) {
 
     const supplier = await prisma.supplier.create({
       data: {
-        name: data.name,
+        name: data.name.trim(),
         contactPerson: data.contactPerson,
-        mobile: data.mobile,
+        mobile: data.mobile || '',
         email: data.email,
         address: data.address,
         gstin: data.gstin,

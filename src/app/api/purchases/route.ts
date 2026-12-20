@@ -45,6 +45,37 @@ export async function POST(request: Request) {
     const createdById = request.headers.get('x-user-id') || '';
 
     const result = await prisma.$transaction(async (tx) => {
+      // Resolve a default/new supplier name to a real supplier row.
+      let resolvedSupplierId = supplierId;
+      if (!resolvedSupplierId || String(resolvedSupplierId).startsWith('default:') || data.supplierName) {
+        const name = String(data.supplierName || String(resolvedSupplierId || '').replace(/^default:/, '')).trim();
+        if (name) {
+          const existing = await tx.supplier.findFirst({ where: { name: { equals: name } } });
+          resolvedSupplierId = existing ? existing.id : (await tx.supplier.create({ data: { name, mobile: '' } })).id;
+        }
+      }
+      if (!resolvedSupplierId) throw new Error('Please select a supplier');
+
+      // Auto-create products extracted from a PDF that are not in the catalog yet.
+      for (const item of items) {
+        if (!item.productId && item.productName?.trim()) {
+          const existing = await tx.product.findFirst({ where: { name: { equals: item.productName.trim() } } });
+          if (existing) { item.productId = existing.id; continue; }
+          let category = await tx.category.findFirst({ orderBy: { createdAt: 'asc' } });
+          if (!category) category = await tx.category.create({ data: { name: 'General' } });
+          const sku = 'AUTO-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+          const created = await tx.product.create({
+            data: {
+              sku, name: item.productName.trim(), categoryId: category.id,
+              hsnCode: item.hsnCode || '', unit: item.unit || 'NOS',
+              purchasePrice: item.rate || 0, sellingPrice: item.rate || 0,
+              gstRate: item.gstRate ?? 18, supplierId: resolvedSupplierId,
+            },
+          });
+          item.productId = created.id;
+        }
+      }
+
       // 1. Generate purchase number
       const fy = "26-27";
       const lastPurchase = await tx.purchase.findFirst({ orderBy: { createdAt: 'desc' } });
@@ -102,7 +133,7 @@ export async function POST(request: Request) {
       const purchase = await tx.purchase.create({
         data: {
           purchaseNumber,
-          supplierId,
+          supplierId: resolvedSupplierId,
           purchaseDate: new Date(purchaseDate),
           supplierInvoice: supplierInvoice || "",
           subtotal,
@@ -160,7 +191,7 @@ export async function POST(request: Request) {
       // 5. Update Supplier Balance
       if (pendingAmount > 0) {
         await tx.supplier.update({
-          where: { id: supplierId },
+          where: { id: resolvedSupplierId },
           data: {
             currentBalance: {
               increment: pendingAmount

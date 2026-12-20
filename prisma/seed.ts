@@ -243,6 +243,15 @@ async function main() {
   }
   console.log(`✓ ${products.length} products created with opening stock`);
 
+  // Default suppliers/customers requested by client (always in dropdowns).
+  // Customers are name-based on invoices (mobile is unique/required), so only
+  // suppliers are seeded as rows; customer names come from DEFAULT_PARTY_NAMES.
+  for (const name of ['Prince Pipes and Fittings Limited', 'Balaji Sales Agency', 'Surya Sales Corporation']) {
+    const existing = await prisma.supplier.findFirst({ where: { name } });
+    if (!existing) await prisma.supplier.create({ data: { name, mobile: '' } });
+  }
+  console.log('✓ Default suppliers ready');
+
   console.log('\n✅ Seed completed successfully!');
   console.log('Login credentials:');
   console.log('  Admin: admin / admin123');

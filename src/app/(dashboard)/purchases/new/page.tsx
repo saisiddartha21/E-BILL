@@ -6,13 +6,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FileUp } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { withDefaultParties, normalizePartyName } from '@/lib/default-parties';
 
 // Basic placeholder implementation to satisfy the prompt structure
 // In a full app, this would use react-hook-form and shadcn forms
 export default function NewPurchasePage() {
   const router = useRouter();
-  const [suppliers, setSuppliers] = useState([]);
-  const [products, setProducts] = useState([]);
+  const [suppliers, setSuppliers] = useState<any[]>([]);
+  const [products, setProducts] = useState<any[]>([]);
   const [formData, setFormData] = useState({
     supplierId: "",
     purchaseDate: new Date().toISOString().split('T')[0],
@@ -22,9 +23,11 @@ export default function NewPurchasePage() {
     items: [] as any[]
   });
   const [importing, setImporting] = useState(false);
+  const [newSupplierName, setNewSupplierName] = useState('');
+  const [addingSupplier, setAddingSupplier] = useState(false);
 
   useEffect(() => {
-    fetch('/api/suppliers').then(r => r.json()).then(data => setSuppliers(data.data || data.suppliers || []));
+    fetch('/api/suppliers?limit=100').then(r => r.json()).then(data => setSuppliers(withDefaultParties(data.data || data.suppliers || [])));
     fetch('/api/products').then(r => r.json()).then(data => setProducts(data.products || data));
   }, []);
 
@@ -60,6 +63,11 @@ export default function NewPurchasePage() {
         const tax = taxableAmount * (item.gstRate || 0) / 100;
         return { ...item, taxableAmount, cgstAmount: tax / 2, sgstAmount: tax / 2, igstAmount: 0, totalAmount: taxableAmount + tax };
       });
+      if (data.supplierName) {
+        const match = (suppliers as any[]).find((s: any) => normalizePartyName(s.name) === normalizePartyName(data.supplierName));
+        if (match) setFormData(prev => ({ ...prev, supplierId: match.id }));
+      }
+      if (data.warning) toast(data.warning, { icon: '⚠️' });
       setFormData(prev => ({
         ...prev,
         supplierInvoice: data.invoiceNumber || prev.supplierInvoice,
@@ -72,6 +80,25 @@ export default function NewPurchasePage() {
     } finally {
       setImporting(false);
     }
+  };
+
+  const addSupplier = async () => {
+    const name = newSupplierName.trim();
+    if (!name) return toast.error('Enter the new supplier name');
+    setAddingSupplier(true);
+    try {
+      const res = await fetch('/api/suppliers', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not add supplier');
+      setSuppliers((prev: any) => withDefaultParties([...prev.filter((s: any) => s.id !== `default:${name}`), data]));
+      setFormData(prev => ({ ...prev, supplierId: data.id }));
+      setNewSupplierName('');
+      toast.success(`Supplier "${name}" added`);
+    } catch (err: any) { toast.error(err.message); }
+    finally { setAddingSupplier(false); }
   };
 
   const onSubmit = async (e: React.FormEvent) => {
@@ -105,7 +132,7 @@ export default function NewPurchasePage() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="font-semibold text-blue-900">Add stock from supplier invoice</h2>
-            <p className="text-sm text-blue-700">Upload a text-based PDF. Recognized products will be added below for review.</p>
+            <p className="text-sm text-blue-700">Upload any readable (text) PDF invoice — products will be extracted below for review. Scanned/image PDFs need OCR.</p>
           </div>
           <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">
             <FileUp className="h-4 w-4" />
@@ -132,7 +159,17 @@ export default function NewPurchasePage() {
               {suppliers.map((s: any) => (
                 <option key={s.id} value={s.id}>{s.name}</option>
               ))}
+              <option value="__new__">+ Add New Supplier</option>
             </select>
+            {formData.supplierId === '__new__' && (
+              <div className="mt-2 flex gap-2">
+                <Input placeholder="New supplier name" value={newSupplierName}
+                  onChange={e => setNewSupplierName(e.target.value)} />
+                <Button type="button" onClick={addSupplier} disabled={addingSupplier}>
+                  {addingSupplier ? 'Adding...' : 'Add'}
+                </Button>
+              </div>
+            )}
           </div>
           <div>
             <label className="block mb-2 text-sm">Invoice #</label>
@@ -158,6 +195,10 @@ export default function NewPurchasePage() {
           <Button type="button" onClick={addItem} variant="outline" className="mb-4">Add Item</Button>
           {formData.items.map((item, idx) => (
             <div key={idx} className="flex gap-2 mb-2 items-center">
+              {item.productName && !item.productId ? (
+                <Input className="flex-1" value={item.productName} placeholder="Product name (from PDF)"
+                  onChange={e => { const n=[...formData.items]; n[idx].productName=e.target.value; setFormData({...formData, items:n}); }} />
+              ) : (
               <select
                 className="border rounded p-2 flex-1"
                 value={item.productId}
@@ -166,13 +207,14 @@ export default function NewPurchasePage() {
                   newItems[idx].productId = e.target.value;
                   setFormData({...formData, items: newItems});
                 }}
-                required
+                required={!item.productName}
               >
                 <option value="">Select Product</option>
                 {products.map((p: any) => (
                   <option key={p.id} value={p.id}>{p.name}</option>
                 ))}
               </select>
+              )}
               <Input 
                 type="number" placeholder="Qty" className="w-24"
                 value={item.quantity}

@@ -12,6 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import toast from 'react-hot-toast';
 import { amountToWords } from '@/lib/amount-to-words';
 import { formatCurrency } from '@/lib/utils';
+import { DEFAULT_PARTY_NAMES, normalizePartyName } from '@/lib/default-parties';
 
 export default function NewInvoicePage() {
   const router = useRouter();
@@ -48,10 +49,17 @@ export default function NewInvoicePage() {
     }
   ]);
 
+  const [customerOptions, setCustomerOptions] = useState<any[]>([]);
   const [productSearch, setProductSearch] = useState('');
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [paymentMode, setPaymentMode] = useState('CASH');
   const [paidAmount, setPaidAmount] = useState(0);
+
+  useEffect(() => {
+    fetch('/api/customers?limit=100').then(r => r.json())
+      .then(data => setCustomerOptions(data.customers || data.data || []))
+      .catch(() => {});
+  }, []);
 
   // Auto-generate invoice number on mount
   useEffect(() => {
@@ -286,6 +294,29 @@ export default function NewInvoicePage() {
                     <SelectItem value="CUSTOM">Custom Billed To</SelectItem>
                   </SelectContent>
                 </Select>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs text-slate-600 font-semibold">Select Customer</Label>
+                <Select value={customer.id || (DEFAULT_PARTY_NAMES as readonly string[]).includes(customer.name) ? customer.name : '__custom__'}
+                  onValueChange={(val) => {
+                    if (val === '__new__') { setCustomerType('CUSTOM'); setCustomer({ ...customer, id: null, name: '', gstin: '', mobile: '', address: '' }); return; }
+                    const existing = customerOptions.find((c: any) => normalizePartyName(c.name) === normalizePartyName(val));
+                    setCustomerType('CUSTOM');
+                    setCustomer({ ...customer, id: existing?.id || null, name: val,
+                      gstin: existing?.gstin || '', mobile: existing?.mobile || '',
+                      address: existing?.billingAddress || '' });
+                  }}>
+                  <SelectTrigger className="bg-white border-slate-300 text-slate-900"><SelectValue placeholder="Select Customer" /></SelectTrigger>
+                  <SelectContent className="bg-white border-slate-300 text-slate-900">
+                    {DEFAULT_PARTY_NAMES.map((n) => <SelectItem key={n} value={n}>{n}</SelectItem>)}
+                    {customerOptions.filter((c: any) => !(DEFAULT_PARTY_NAMES as readonly string[]).some((n) => normalizePartyName(n) === normalizePartyName(c.name)))
+                      .map((c: any) => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}
+                    <SelectItem value="__custom__">Cash / Custom Customer</SelectItem>
+                    <SelectItem value="__new__">+ Add New Customer</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-slate-500">New customer? Choose “+ Add New Customer” and type the name below.</p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
