@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
     const search = sp.get('search') || '';
 
     const where: any = {};
-    if (month && /^\d{4}-\d{2}$/.test(month)) {
+    if (month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
       const [y, m] = month.split('-').map(Number);
       where.expenseDate = { gte: new Date(y, m - 1, 1), lt: new Date(y, m, 1) };
     }

@@ -93,7 +93,7 @@ export async function DELETE(request: Request, { params }: { params: { id: strin
       // Update Invoice Status
       await tx.salesInvoice.update({
         where: { id: invoiceId },
-        data: { status: 'CANCELLED', cancelReason: 'Cancelled by Admin' }
+        data: { status: 'CANCELLED', cancelReason: 'Cancelled by Admin', balanceAmount: 0, paymentStatus: 'CANCELLED' }
       });
 
       // Audit Log

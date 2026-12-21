@@ -12,6 +12,7 @@ export interface ParsedItem {
 }
 
 export interface ParsedInvoice {
+  isInterState?: boolean;
   invoiceNumber: string;
   date: string; // dd/mm/yyyy
   supplierName: string;
@@ -250,6 +251,7 @@ export function parseInvoiceText(text: string, products: CatalogProduct[] = []):
   } else if (d1 && +d1[1] <= 31 && +d1[2] <= 12) date = `${d1[1]}/${d1[2]}/${d1[3]}`;
   else if (d3) date = `${d3[3]}/${d3[2]}/${d3[1]}`;
 
+  const isInterState = /\bigst\b/i.test(normalized) && !/\b(cgst|sgst)\b/i.test(normalized);
   const supplierName =
     DEFAULT_PARTY_NAMES.find((n) => normalizePartyName(normalized).includes(normalizePartyName(n))) || '';
 
@@ -279,7 +281,7 @@ export function parseInvoiceText(text: string, products: CatalogProduct[] = []):
   const structured = lines.map(parseStructuredLine).filter(Boolean) as LineParse[];
   if (structured.length) {
     structured.forEach(push);
-    return { invoiceNumber, date, supplierName, items };
+    return { invoiceNumber, date, supplierName, items, isInterState };
   }
 
   for (let i = 0; i < lines.length; i++) {
@@ -299,5 +301,5 @@ export function parseInvoiceText(text: string, products: CatalogProduct[] = []):
     }
   }
 
-  return { invoiceNumber, date, supplierName, items };
+  return { invoiceNumber, date, supplierName, items, isInterState };
 }

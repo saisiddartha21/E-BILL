@@ -7,7 +7,7 @@ export async function POST(request: Request) {
     const { productId, type, quantity, reason } = data;
     const userId = request.headers.get('x-user-id') || null;
 
-    if (!productId || !type || !quantity || quantity <= 0) {
+    if (!productId || !['ADD','REDUCE'].includes(type) || !Number.isFinite(Number(quantity)) || Number(quantity) <= 0) {
       return NextResponse.json({ error: "Invalid data" }, { status: 400 });
     }
 

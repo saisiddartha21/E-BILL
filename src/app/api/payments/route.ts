@@ -57,7 +57,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Valid amount is required' }, { status: 400 });
     }
     if (!['RECEIVED','MADE'].includes(paymentType)) return NextResponse.json({ error: 'Invalid payment type' }, { status: 400 });
-    if (!['CASH','UPI','CARD','BANK_TRANSFER','CHEQUE','CREDIT','OTHER'].includes(String(paymentMode).toUpperCase())) return NextResponse.json({ error: 'Invalid payment mode' }, { status: 400 });
+    const mode = String(paymentMode || '').toUpperCase().replace('CREDIT_CARD','CARD').replace('DEBIT_CARD','CARD');
+    if (!['CASH','UPI','CARD','BANK_TRANSFER','CHEQUE','OTHER'].includes(mode)) return NextResponse.json({ error: 'Invalid payment mode' }, { status: 400 });
+    if (paymentType === 'MADE' && invoiceId) return NextResponse.json({ error: 'Supplier payment cannot be linked to a sales invoice' }, { status: 400 });
     if (!paymentMode || !paymentType) {
       return NextResponse.json({ error: 'Payment mode and type are required' }, { status: 400 });
     }
@@ -79,7 +81,7 @@ export async function POST(request: Request) {
       const payment = await tx.payment.create({
         data: {
           amount: amt,
-          paymentMode: String(paymentMode).toUpperCase(),
+          paymentMode: mode,
           paymentType,
           referenceNo,
           paymentDate: paymentDate && !Number.isNaN(new Date(paymentDate).getTime()) ? new Date(paymentDate) : new Date(),

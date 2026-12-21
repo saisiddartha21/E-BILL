@@ -35,6 +35,8 @@ export async function GET(request: Request) {
     }
     const invoiceWhere = { invoiceDate: { gte: fromDate, lte: toDate }, status: 'ACTIVE' };
     const purchaseWhere = { purchaseDate: { gte: fromDate, lte: toDate } };
+    const salesReturnWhere = { returnDate: { gte: fromDate, lte: toDate } };
+    const purchaseReturnWhere = { returnDate: { gte: fromDate, lte: toDate } };
 
     switch (type) {
       case 'sales': {
@@ -45,7 +47,9 @@ export async function GET(request: Request) {
           const row = grouped.get(date) || { date, grandTotal: 0, count: 0 };
           row.grandTotal += inv.grandTotal; row.count += 1; grouped.set(date, row);
         }
-        return NextResponse.json(Array.from(grouped.values()));
+        const sReturns = await prisma.salesReturn.findMany({ where: salesReturnWhere, select: { returnDate: true, grandTotal: true } });
+        for (const r of sReturns) { const date = r.returnDate.toISOString().split('T')[0]; const row = grouped.get(date) || { date, grandTotal: 0, count: 0 }; row.grandTotal -= r.grandTotal; grouped.set(date, row); }
+        return NextResponse.json(Array.from(grouped.values()).sort((a,b)=>a.date.localeCompare(b.date)));
       }
       case 'sales-product': {
         const items = await prisma.salesInvoiceItem.findMany({ where: { invoice: invoiceWhere } });
@@ -77,6 +81,14 @@ export async function GET(request: Request) {
           row.totalTax = row.cgstAmount + row.sgstAmount + row.igstAmount;
           grouped.set(item.gstRate, row);
         }
+        const rItems = await prisma.salesReturnItem.findMany({ where: { salesReturn: salesReturnWhere } });
+        for (const item of rItems) {
+          const row = grouped.get(item.gstRate) || { rate: item.gstRate, taxableAmount: 0, cgstAmount: 0, sgstAmount: 0, igstAmount: 0, totalTax: 0 };
+          row.taxableAmount -= item.taxableAmount; row.cgstAmount -= item.cgstAmount || 0;
+          row.sgstAmount -= item.sgstAmount || 0; row.igstAmount -= item.igstAmount || 0;
+          row.totalTax = row.cgstAmount + row.sgstAmount + row.igstAmount;
+          grouped.set(item.gstRate, row);
+        }
         return NextResponse.json(Array.from(grouped.values()).sort((a, b) => a.rate - b.rate));
       }
       case 'purchases': {
@@ -87,7 +99,9 @@ export async function GET(request: Request) {
           const row = grouped.get(date) || { date, grandTotal: 0, count: 0 };
           row.grandTotal += pur.grandTotal; row.count += 1; grouped.set(date, row);
         }
-        return NextResponse.json(Array.from(grouped.values()));
+        const pReturns = await prisma.purchaseReturn.findMany({ where: purchaseReturnWhere, select: { returnDate: true, grandTotal: true } });
+        for (const r of pReturns) { const date = r.returnDate.toISOString().split('T')[0]; const row = grouped.get(date) || { date, grandTotal: 0, count: 0 }; row.grandTotal -= r.grandTotal; grouped.set(date, row); }
+        return NextResponse.json(Array.from(grouped.values()).sort((a,b)=>a.date.localeCompare(b.date)));
       }
       case 'purchases-supplier': {
         const purchases = await prisma.purchase.findMany({ where: purchaseWhere, include: { supplier: { select: { name: true } } } });
@@ -150,6 +164,8 @@ export async function GET(request: Request) {
           cogs += (item.product?.purchasePrice || 0) * item.quantity;
           invoiceIds.add(item.invoice.id);
         }
+        const retItems = await prisma.salesReturnItem.findMany({ where: { salesReturn: salesReturnWhere }, include: { product: { select: { purchasePrice: true } } } });
+        for (const item of retItems) { totalSales -= item.taxableAmount; cogs -= (item.product?.purchasePrice || 0) * item.quantity; }
         const grossProfit = totalSales - cogs;
         return NextResponse.json({ totalSales, cogs, grossProfit, marginPercent: totalSales > 0 ? (grossProfit / totalSales) * 100 : 0, invoiceCount: invoiceIds.size, fromDate, toDate });
       }

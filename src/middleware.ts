@@ -2,9 +2,9 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { jwtVerify } from 'jose';
 
-const secret = new TextEncoder().encode(
-  (process.env.AUTH_SECRET || 'fallback-secret-for-development').trim()
-);
+const rawSecret = (process.env.AUTH_SECRET || '').trim();
+const secretMissing = process.env.NODE_ENV === 'production' && rawSecret.length < 16;
+const secret = new TextEncoder().encode(rawSecret || 'fallback-secret-for-development');
 
 // Explicitly expire the cookie with the SAME path it was set with ('/').
 // cookies.delete(name) alone can leave a path-scoped cookie alive, and a
@@ -24,6 +24,7 @@ function clearAuthCookie(response: NextResponse): NextResponse {
 }
 
 export async function middleware(request: NextRequest) {
+  if (secretMissing) return NextResponse.json({ error: 'Server misconfigured: AUTH_SECRET not set' }, { status: 500 });
   const path = request.nextUrl.pathname;
 
   const isApiRoute = path.startsWith('/api/');

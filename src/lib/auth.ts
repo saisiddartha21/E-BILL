@@ -4,7 +4,11 @@ import { cookies } from 'next/headers';
 
 // Must match middleware.ts exactly (trimmed), otherwise tokens signed here
 // fail verification there and /login <-> '/' loops.
-const secretKey = (process.env.AUTH_SECRET || 'fallback-secret-for-development').trim();
+const rawSecret = (process.env.AUTH_SECRET || '').trim();
+if (process.env.NODE_ENV === 'production' && rawSecret.length < 16) {
+  throw new Error('AUTH_SECRET env var must be set (16+ chars) in production');
+}
+const secretKey = rawSecret || 'fallback-secret-for-development';
 const key = new TextEncoder().encode(secretKey);
 
 export async function hashPassword(password: string): Promise<string> {

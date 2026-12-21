@@ -7,6 +7,7 @@ export function normalizeWhatsAppNumber(mobile?: string | null): string {
   if (!digits) return '';
   if (digits.length === 10) return `91${digits}`; // Indian mobile
   if (digits.length === 11 && digits.startsWith('0')) return `91${digits.slice(1)}`;
+  if (digits.startsWith('0091')) return digits.slice(2);
   return digits; // already has country code
 }
 
@@ -32,17 +33,20 @@ export function invoiceWhatsAppMessage(invoice: any, companyName = 'SRI VAISHNAV
     if (!isNaN(d.getTime())) lines.push(`Date: ${d.toLocaleDateString('en-IN')}`);
   }
   if (invoice.customerName) lines.push(`Customer: ${invoice.customerName}`);
+  const cancelled = String(invoice.status || '').toUpperCase() === 'CANCELLED';
+  if (cancelled) lines.push('*CANCELLED INVOICE — no payment due*');
   const items = Array.isArray(invoice.items) ? invoice.items : [];
   if (items.length) {
     lines.push('', '*Items:*');
     for (const it of items.slice(0, 20)) {
-      lines.push(`• ${it.productName} — ${it.quantity} ${it.unit || ''} × ${inr(it.rate)} = ${inr(it.totalAmount)}`);
+      const lineTaxable = Number(it.taxableAmount) > 0 ? Number(it.taxableAmount) : Number(it.quantity||0)*Number(it.rate||0);
+      lines.push(`• ${it.productName} — ${it.quantity} ${it.unit || ''} × ${inr(it.rate)} = ${inr(lineTaxable)} (excl. GST)`);
     }
     if (items.length > 20) lines.push(`…and ${items.length - 20} more item(s)`);
   }
   lines.push('', `*Grand Total: ${inr(invoice.grandTotal)}*`);
   if (Number(invoice.paidAmount) > 0) lines.push(`Paid: ${inr(invoice.paidAmount)}`);
-  if (Number(invoice.balanceAmount) > 0) lines.push(`*Balance Due: ${inr(invoice.balanceAmount)}*`);
+  if (!cancelled && Number(invoice.balanceAmount) > 0) lines.push(`*Balance Due: ${inr(invoice.balanceAmount)}*`);
   lines.push('', 'Thank you for your business! 🙏');
   return lines.join('\n');
 }

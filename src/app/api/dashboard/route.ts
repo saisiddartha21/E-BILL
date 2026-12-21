@@ -44,11 +44,11 @@ export async function GET() {
         _sum: { grandTotal: true },
       }),
       prisma.customer.aggregate({
-        where: { currentBalance: { gt: 0 } },
+        where: { currentBalance: { gt: 0 }, isActive: true },
         _sum: { currentBalance: true },
       }),
       prisma.supplier.aggregate({
-        where: { currentBalance: { gt: 0 } },
+        where: { currentBalance: { gt: 0 }, isActive: true },
         _sum: { currentBalance: true },
       }),
       prisma.product.count({ where: { isActive: true } }),
@@ -57,7 +57,7 @@ export async function GET() {
         select: { id: true, name: true, sku: true, unit: true, currentStock: true, minStockLevel: true },
         orderBy: { currentStock: 'asc' },
       }),
-      prisma.customer.count(),
+      prisma.customer.count({ where: { isActive: true } }),
       prisma.salesInvoice.findMany({
         where: { invoiceDate: { gte: startOfDay(subDays(today, 6)), lte: eToday }, status: 'ACTIVE' },
         select: { invoiceDate: true, grandTotal: true },
@@ -82,6 +82,7 @@ export async function GET() {
       }),
       prisma.salesInvoiceItem.groupBy({
         by: ['productName'],
+        where: { invoice: { status: 'ACTIVE' } },
         _sum: { quantity: true },
         orderBy: { _sum: { quantity: 'desc' } },
         take: 5,

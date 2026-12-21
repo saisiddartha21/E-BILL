@@ -87,8 +87,10 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
     const role = req.headers.get("x-user-role");
     const userId = req.headers.get("x-user-id") || "system";
     
-    if (role !== "ADMIN") return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
-
+    if (String(role||"").trim().toUpperCase() !== "ADMIN") return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+    const prod = await prisma.product.findUnique({ where: { id: params.id }, select: { currentStock: true } });
+    if (!prod) return NextResponse.json({ error: "Product not found" }, { status: 404 });
+    if (Math.abs(prod.currentStock) > 0.001) return NextResponse.json({ error: "Cannot delete product with stock. Adjust stock to zero first." }, { status: 400 });
     const invoiceCount = await prisma.salesInvoiceItem.count({ where: { productId: params.id } });
     if (invoiceCount > 0) {
       return NextResponse.json({ error: "Cannot delete product referenced in invoices" }, { status: 400 });

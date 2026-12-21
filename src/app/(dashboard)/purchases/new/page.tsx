@@ -61,7 +61,7 @@ export default function NewPurchasePage() {
       const importedItems = (data.items || []).map((item: any) => {
         const taxableAmount = item.quantity * item.rate;
         const tax = taxableAmount * (item.gstRate || 0) / 100;
-        return { ...item, taxableAmount, cgstAmount: tax / 2, sgstAmount: tax / 2, igstAmount: 0, totalAmount: taxableAmount + tax };
+        return data.isInterState ? { ...item, taxableAmount, cgstAmount: 0, sgstAmount: 0, igstAmount: tax, totalAmount: taxableAmount + tax } : { ...item, taxableAmount, cgstAmount: tax / 2, sgstAmount: tax / 2, igstAmount: 0, totalAmount: taxableAmount + tax };
       });
       if (data.supplierName) {
         const match = (suppliers as any[]).find((s: any) => normalizePartyName(s.name) === normalizePartyName(data.supplierName));
@@ -223,7 +223,7 @@ export default function NewPurchasePage() {
                   const newItems = [...formData.items];
                   newItems[idx].quantity = Number(e.target.value);
                   newItems[idx].taxableAmount = newItems[idx].quantity * newItems[idx].rate;
-                  newItems[idx].totalAmount = newItems[idx].taxableAmount * 1.18; // Simple 18% GST dummy
+                  const _gr = Number((newItems[idx] as any).gstRate ?? 18); const _tax = newItems[idx].taxableAmount * _gr / 100; if ((newItems[idx] as any).igstAmount > 0) { (newItems[idx] as any).igstAmount = _tax; } else { newItems[idx].cgstAmount = _tax/2; newItems[idx].sgstAmount = _tax/2; } newItems[idx].totalAmount = newItems[idx].taxableAmount + _tax;
                   setFormData({...formData, items: newItems});
                 }}
               />
@@ -234,7 +234,7 @@ export default function NewPurchasePage() {
                   const newItems = [...formData.items];
                   newItems[idx].rate = Number(e.target.value);
                   newItems[idx].taxableAmount = newItems[idx].quantity * newItems[idx].rate;
-                  newItems[idx].totalAmount = newItems[idx].taxableAmount * 1.18; // Simple 18% GST dummy
+                  const _gr = Number((newItems[idx] as any).gstRate ?? 18); const _tax = newItems[idx].taxableAmount * _gr / 100; if ((newItems[idx] as any).igstAmount > 0) { (newItems[idx] as any).igstAmount = _tax; } else { newItems[idx].cgstAmount = _tax/2; newItems[idx].sgstAmount = _tax/2; } newItems[idx].totalAmount = newItems[idx].taxableAmount + _tax;
                   setFormData({...formData, items: newItems});
                 }}
               />

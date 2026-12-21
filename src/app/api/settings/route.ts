@@ -22,10 +22,11 @@ const STRING_FIELDS = ['companyName','shopAddress','city','mobileNumber','altern
 
 async function saveSettings(req: NextRequest) {
   try {
-    // Any logged-in user may save settings (middleware already requires a
-    // valid login for /api/*). A role check here blocked the owner when
-    // the stored role was anything other than exactly "ADMIN".
-    const userId = req.headers.get('x-user-id') || 'system';
+    const userId = req.headers.get('x-user-id') || '';
+    const actor = userId ? await prisma.user.findUnique({ where: { id: userId }, select: { role: true, isActive: true } }) : null;
+    if (!actor?.isActive || String(actor.role || '').trim().toUpperCase() !== 'ADMIN') {
+      return NextResponse.json({ error: 'Forbidden: admin only' }, { status: 403 });
+    }
 
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== 'object') {
