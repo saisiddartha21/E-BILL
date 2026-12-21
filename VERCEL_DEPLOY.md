@@ -4,7 +4,7 @@ Zoho free limit ayipoyindi (`FREE_USAGE_LIMIT_REACHED`), anduke site ni
 **Vercel** ki move chestunnam. Database **Turso** lone undi, so data/settings
 em povu — Vercel lo same env vars pedithe ade data continue avuthundi.
 Code ready: `vercel.json` (Mumbai region `bom1`, Turso Mumbai ki daggara),
-Node 22, build lo `prisma generate` automatic.
+Node 26, build lo `prisma generate` automatic.
 
 ## Mundu ready pettuko (2 minutes)
 
