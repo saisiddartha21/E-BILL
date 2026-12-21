@@ -84,4 +84,4 @@ for (const name of [
   });
 }
 console.log('✓ Categories ready');
-console.log('\nDone. Now set the same DATABASE_URL + DATABASE_AUTH_TOKEN in Zoho Catalyst and redeploy.');
+console.log('\nDone. Now set the same DATABASE_URL + DATABASE_AUTH_TOKEN in Vercel env and redeploy. See VERCEL_DEPLOY.md');

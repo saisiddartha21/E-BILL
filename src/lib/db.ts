@@ -5,9 +5,8 @@ import fs from 'fs';
 import path from 'path';
 
 // SQLite needs write access to the DB file AND its directory (journal/WAL).
-// On Zoho Catalyst AppSail the deployed app directory is read-only, so a
-// DATABASE_URL like "file:./prisma/dev.db" (set in Zoho env, or left over
-// from an earlier Vercel setup) points at a read-only file and EVERY write
+// On Vercel (serverless, read-only deploy dir) a DATABASE_URL like
+// "file:./prisma/dev.db" points at a read-only/ephemeral file and EVERY write
 // (settings save, purchase save) fails. So: honour DATABASE_URL only when
 // it is an external DB (postgres/mysql/...) or a truly writable SQLite
 // file; otherwise copy the bundled DB to writable /tmp and use that.
@@ -68,13 +67,22 @@ function cleanEnv(value: string | undefined): string {
 function initializeDatabase(): string {
   const envUrl = cleanEnv(process.env.DATABASE_URL);
 
+  if (process.env.VERCEL && !/^(libsql|https?):\/\//.test(envUrl)) {
+    console.error(
+      'VERCEL: DATABASE_URL is not a Turso libsql:// URL. The SQLite /tmp ' +
+      'fallback is ephemeral on Vercel and data WILL be lost. Set ' +
+      'DATABASE_URL + DATABASE_AUTH_TOKEN in Vercel env and redeploy.'
+    );
+  }
+
   // 1. External database (postgres://, mysql://, libsql://, ...) — the
   //    permanent option, always honoured as-is.
   if (envUrl && !envUrl.startsWith('file:')) return envUrl;
 
   // 2. SQLite DATABASE_URL: honour it ONLY if the file is truly writable.
   //    A read-only path here is exactly what broke settings/purchase saves
-  //    on Zoho, so fall through to the /tmp copy instead of failing writes.
+  //    on the old host, so fall through to the /tmp copy instead of failing writes.
+  //    On Vercel this fallback is ephemeral — production MUST use Turso.
   const envCandidates = envUrl ? sqliteCandidates(envUrl) : [];
   for (const candidate of envCandidates) {
     if (fs.existsSync(candidate) && isValidSqliteFile(candidate) && isWritableDb(candidate)) {
@@ -89,7 +97,7 @@ function initializeDatabase(): string {
     }
   }
 
-  // 4. Read-only deploy dir (Zoho/Vercel/Lambda): work on a /tmp copy.
+  // 4. Read-only deploy dir (Vercel/Lambda): work on a /tmp copy.
   //    Keep an existing valid /tmp DB (data survives restarts within the
   //    deployment); replace a missing/corrupt/empty one from the bundle.
   const tmpDbPath = path.join('/tmp', 'dev.db');
@@ -130,9 +138,9 @@ const globalForPrisma = globalThis as unknown as {
 
 function createPrismaClient(): PrismaClient {
   // Permanent cloud database: Turso/libSQL.
-  // Set in Zoho Catalyst env: DATABASE_URL=libsql://<db>.turso.io
-  //                           DATABASE_AUTH_TOKEN=<token>
-  // Data then survives every redeploy. Setup: PERMANENT_DATABASE.md
+  // Set in Vercel env: DATABASE_URL=libsql://<db>.turso.io
+  //                    DATABASE_AUTH_TOKEN=<token>
+  // Data then survives every redeploy. Setup: VERCEL_DEPLOY.md
   if (/^(libsql|https?):\/\//.test(databaseUrl)) {
     const authToken =
       cleanEnv(process.env.DATABASE_AUTH_TOKEN) ||
@@ -148,7 +156,7 @@ function createPrismaClient(): PrismaClient {
     const adapter = new PrismaLibSQL(libsql);
     return new PrismaClient({ adapter });
   }
-  // Local/Zoho SQLite file fallback (unchanged behaviour).
+  // Local SQLite file fallback (dev only; ephemeral on Vercel).
   // Pass the resolved URL explicitly so Prisma never falls back to a
   // read-only DATABASE_URL from the deploy environment.
   return new PrismaClient({ datasources: { db: { url: databaseUrl } } });
@@ -156,7 +164,7 @@ function createPrismaClient(): PrismaClient {
 
 export const prisma = globalForPrisma.prisma ?? createPrismaClient();
 
-// Cache in production too: on serverless/Zoho the module can be evaluated
+// Cache in production too: on Vercel serverless the module can be evaluated
 // more than once per process, and each extra PrismaClient + libSQL client
 // is another connection pool competing for the same database.
 if (!globalForPrisma.prisma) globalForPrisma.prisma = prisma;

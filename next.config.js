@@ -1,10 +1,13 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   experimental: {
-    serverComponentsExternalPackages: ['pdfmake'],
-    outputFileTracingIncludes: {
-      '/api/**/*': ['./prisma/dev.db'],
-    },
+    // Keep heavy server-only packages out of the webpack bundle; Vercel
+    // traces them into the API functions that actually use them.
+    serverComponentsExternalPackages: ['pdfmake', 'pdf-parse'],
+    // NOTE: no outputFileTracingIncludes for prisma/dev.db. Production
+    // data lives in Turso (DATABASE_URL=libsql://...), so bundling the
+    // SQLite file into every API function only bloats function size —
+    // that size pressure is what exhausted the old Zoho free tier.
   },
   webpack: (config, { isServer }) => {
     if (!isServer) {
