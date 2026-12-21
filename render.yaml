@@ -1,0 +1,34 @@
+# Render Blueprint — Sri Vaishnavi Traders (E-BILL)
+# Deploy guide (Tanglish, mobile steps): RENDER_DEPLOY.md
+#
+# Database stays on Turso (permanent) — Render only runs the Next.js app,
+# so existing data/settings carry over via the env vars below.
+# sync: false = Render prompts for the value when the Blueprint is created;
+# secrets are never stored in this file or in GitHub.
+services:
+  - type: web
+    name: sri-vaishnavi-traders
+    runtime: node
+    plan: free
+    region: singapore # closest Render region to India / Turso Mumbai
+    branch: main
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /login
+    autoDeploy: true
+    envVars:
+      # Matches .nvmrc and package.json engines.
+      - key: NODE_VERSION
+        value: "26"
+      # Build needs devDependencies (prisma CLI, typescript, tailwind);
+      # without this, npm may skip them when NODE_ENV=production.
+      - key: NPM_CONFIG_PRODUCTION
+        value: "false"
+      # Turso libSQL URL, must start with libsql:// (never file: in prod).
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_AUTH_TOKEN
+        sync: false
+      # Long random secret (32+ chars) for login tokens.
+      - key: AUTH_SECRET
+        sync: false

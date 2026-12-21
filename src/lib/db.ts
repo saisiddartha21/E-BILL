@@ -67,11 +67,12 @@ function cleanEnv(value: string | undefined): string {
 function initializeDatabase(): string {
   const envUrl = cleanEnv(process.env.DATABASE_URL);
 
-  if (process.env.VERCEL && !/^(libsql|https?):\/\//.test(envUrl)) {
+  if ((process.env.VERCEL || process.env.RENDER) && !/^(libsql|https?):\/\//.test(envUrl)) {
     console.error(
-      'VERCEL: DATABASE_URL is not a Turso libsql:// URL. The SQLite /tmp ' +
-      'fallback is ephemeral on Vercel and data WILL be lost. Set ' +
-      'DATABASE_URL + DATABASE_AUTH_TOKEN in Vercel env and redeploy.'
+      'DATABASE_URL is not a Turso libsql:// URL. The SQLite /tmp ' +
+      'fallback is ephemeral on the hosting platform and data WILL be ' +
+      'lost. Set DATABASE_URL + DATABASE_AUTH_TOKEN in the hosting env ' +
+      'and redeploy.'
     );
   }
 
@@ -138,9 +139,9 @@ const globalForPrisma = globalThis as unknown as {
 
 function createPrismaClient(): PrismaClient {
   // Permanent cloud database: Turso/libSQL.
-  // Set in Vercel env: DATABASE_URL=libsql://<db>.turso.io
+  // Set in hosting env (Render/Vercel): DATABASE_URL=libsql://<db>.turso.io
   //                    DATABASE_AUTH_TOKEN=<token>
-  // Data then survives every redeploy. Setup: VERCEL_DEPLOY.md
+  // Data then survives every redeploy. Setup: RENDER_DEPLOY.md
   if (/^(libsql|https?):\/\//.test(databaseUrl)) {
     const authToken =
       cleanEnv(process.env.DATABASE_AUTH_TOKEN) ||
